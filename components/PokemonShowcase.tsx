@@ -6,6 +6,15 @@ import { supabaseBrowser } from "../lib/supabase";
 
 type PokemonCard = { id: string; name: string; card_number: string | null; image_url: string | null; category_id: string | null };
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+const USE_STORAGE_TRANSFORMS = process.env.NEXT_PUBLIC_SUPABASE_IMAGE_TRANSFORMATIONS === "true";
+
+// Supabase Storage transforma en servidor y entrega WebP reducido; las imágenes
+// externas/placeholders conservan su URL original. No se modifica el archivo fuente.
+const showcaseImageUrl = (url: string) => {
+  if (!USE_STORAGE_TRANSFORMS || !url.includes("/storage/v1/object/public/")) return url;
+  const transformed = url.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/");
+  return `${transformed}${transformed.includes("?") ? "&" : "?"}width=240&height=336&resize=contain&quality=75`;
+};
 const HIDDEN_PRODUCTS = new Set(["producto al azar", "producto al azar 1", "producto al azar 2"]);
 
 export default function PokemonShowcase() {
@@ -71,8 +80,8 @@ export default function PokemonShowcase() {
     <div className={`verticalViewport ${column % 2 ? "down" : "up"}`} key={column}>
       <div className="verticalTrack">
         {[0, 1].map(copy => <div className="verticalSet" key={copy} aria-hidden={copy === 1}>
-          {items.map((card, index) => <div className="verticalCard" key={`${copy}-${card.id}`}>
-            <img src={card.image_url || ""} alt={copy === 0 ? card.name : ""} loading={index === 0 && copy === 0 ? "eager" : "lazy"} fetchPriority={index === 0 && copy === 0 ? "high" : "low"} decoding="async" draggable={false} onError={e => { e.currentTarget.style.display = "none"; }}/>
+          {items.map((card, index) => <div className="verticalCard" key={`${copy}-${card.id}`} style={{ width: "76px", minWidth: "76px", maxWidth: "76px", height: "106px", minHeight: "106px", maxHeight: "106px", flex: "0 0 106px", boxSizing: "border-box", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <img style={{ display: "block", width: "100%", height: "100%", maxWidth: "100%", maxHeight: "100%", objectFit: "contain", flex: "0 0 auto" }} src={showcaseImageUrl(card.image_url || "")} data-original-src={card.image_url || ""} alt={copy === 0 ? card.name : ""} loading={index === 0 && copy === 0 ? "eager" : "lazy"} fetchPriority={index === 0 && copy === 0 ? "high" : "low"} decoding="async" draggable={false} onError={e => { const img = e.currentTarget; const original = img.dataset.originalSrc || ""; if (img.src !== original && original) { img.src = original; return; } img.style.display = "none"; }}/>
           </div>)}
         </div>)}
       </div>
@@ -90,9 +99,11 @@ export default function PokemonShowcase() {
           {strips.mobile.length ? strips.mobile.map((items, index) => renderColumn(items, index)) :
             Array.from({ length: 4 }, (_, column) => <div className={`verticalViewport ${column % 2 ? "down" : "up"}`} key={column}><div className="verticalTrack"><div className="verticalSet">{Array.from({ length: 7 }, (_, i) => <div className="cardSkeleton" key={i}/>)}</div></div></div>)}
         </div>
+        
         {error && <div className="loadNotice">{error}</div>}
         {!loading && !error && !cards.length && <div className="loadNotice">No hay cartas disponibles en este momento.</div>}
-        <Link href="/cuenta" className="accountHero" aria-label="Crear cuenta en La Comarca">
+      </section>
+      <Link href="/cuenta" className="accountHero" aria-label="Crear cuenta en La Comarca" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", zIndex: 1000, display: "flex", visibility: "visible", opacity: 1, width: "min(66vw, 900px)", minHeight: "210px", boxSizing: "border-box", alignItems: "center", overflow: "hidden", textDecoration: "none", background: "linear-gradient(115deg, #050819, #0b0920 52%, #16051f)", borderTop: "1px solid rgba(0,238,255,.3)", borderBottom: "1px solid rgba(255,40,220,.45)" }}>
           <div className="accountCopy">
             <div className="accountKicker">15 AÑOS · LLEVANDO DIVERSIÓN A TODO MÉXICO</div>
             <h1>CREA TU <span>CUENTA HOY</span></h1>
@@ -107,9 +118,8 @@ export default function PokemonShowcase() {
             <div className="brandFooter">La Comarca · TCG & Hobby</div>
           </div>
         </Link>
-      </section>
       <style jsx>{`
-        .accountHero{position:absolute;left:50%;right:auto;top:50%;transform:translate(-50%,-50%);z-index:20;display:flex;align-items:center;width:min(66%,900px);min-height:210px;overflow:hidden;text-decoration:none;background:radial-gradient(circle at 82% 45%,rgba(255,0,220,.2),transparent 27%),radial-gradient(circle at 12% 50%,rgba(0,220,255,.16),transparent 32%),linear-gradient(115deg,#050819,#0b0920 52%,#16051f);border-top:1px solid rgba(0,238,255,.3);border-bottom:1px solid rgba(255,40,220,.45);isolation:isolate}
+        .accountHero{position:absolute;left:50%;right:auto;top:50%;transform:translate(-50%,-50%);z-index:1000;display:flex;align-items:center;width:min(66%,900px);min-height:210px;overflow:hidden;text-decoration:none;background:radial-gradient(circle at 82% 45%,rgba(255,0,220,.2),transparent 27%),radial-gradient(circle at 12% 50%,rgba(0,220,255,.16),transparent 32%),linear-gradient(115deg,#050819,#0b0920 52%,#16051f);border-top:1px solid rgba(0,238,255,.3);border-bottom:1px solid rgba(255,40,220,.45);isolation:isolate}
         .accountHero:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 150px,rgba(0,220,255,.035) 151px,rgba(255,30,220,.07) 152px,transparent 154px);pointer-events:none}
         .accountHero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#00eaff,#ff20e7,#00eaff,transparent);box-shadow:0 0 15px #00eaff,0 0 30px #ff20e7}
         .accountCopy{position:relative;z-index:3;width:55%;padding:24px 14px 22px clamp(22px,4vw,58px);box-sizing:border-box}
@@ -130,7 +140,7 @@ export default function PokemonShowcase() {
         .brand-1{font-family:Georgia,serif;font-size:15px}.brand-2{color:#ff3b35;font-size:15px}.brand-3{color:#31dfff;font-size:14px;font-style:italic}.brand-4{color:#f0d39b;font-family:Georgia,serif}.brand-5{font-family:Georgia,serif;font-size:14px}.brand-6{font-size:12px}.brand-7{color:#ff77b7}.brand-8{color:#ff9b24;font-size:14px}.brand-9{color:#ef3a35;font-family:Georgia,serif}.brand-10{color:#55aaff;font-size:14px}
         .brandFooter{text-align:right;margin-top:12px;color:rgba(220,235,255,.6);font:600 10px Arial,sans-serif}
         .accountHero:hover .accountButton{filter:brightness(1.1)}
-        .pokemonShowcase{min-height:100vh;width:100%;background:#080e18;color:#fff;overflow:hidden}
+        .pokemonShowcase{position:relative;isolation:isolate;min-height:100vh;width:100%;background:#080e18;color:#fff;overflow:hidden}
         .columnsStage{position:relative;min-height:100vh;overflow:hidden;background:
           radial-gradient(ellipse at 50% 48%,rgba(20,65,103,.72) 0%,rgba(9,24,42,.35) 38%,transparent 68%),
           radial-gradient(ellipse at 4% 18%,rgba(0,154,255,.22),transparent 28%),
@@ -182,7 +192,7 @@ export default function PokemonShowcase() {
         .orbBall:before{content:"";position:absolute;inset:0 0 50%;border-radius:100px 100px 0 0;background:linear-gradient(145deg,#ff7770,#bd2738)}
         .orbBall i{position:absolute;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%);border:6px solid #111a28;border-radius:50%;background:#f4f0e7;box-shadow:0 0 0 3px #f4f0e7}
         @media(max-width:900px){.accountHero{width:82%;min-height:205px}.accountCopy{width:58%}.accountVisuals{width:45%;right:0}.brandGrid{grid-template-columns:repeat(3,1fr)}.brandLogo:nth-child(4n){border-right:1px solid rgba(255,255,255,.18)}.brandLogo:nth-child(3n){border-right:0}}
-        @media(max-width:700px){.accountHero{min-height:320px;top:50%;left:50%;width:94%;transform:translate(-50%,-50%);}.accountCopy{width:100%;padding:28px 18px 0}.accountKicker{font-size:8px}.accountHero h1{font-size:46px}.accountBenefits{gap:10px}.accountVisuals{position:absolute;right:0;top:auto;bottom:0;width:100%;height:190px;padding:12px 14px 18px;background:linear-gradient(180deg,transparent,rgba(5,8,25,.85) 25%)}.brandTitle{font-size:11px;margin-bottom:8px}.brandGrid{grid-template-columns:repeat(4,1fr);gap:3px 4px}.brandLogo{height:34px;font-size:8px}.brandFooter{display:none}.accountButton{min-width:220px}}
+        @media(max-width:700px){.accountHero{min-height:320px!important;top:50%;left:50%;width:94vw!important;transform:translate(-50%,-50%);}.accountCopy{width:100%;padding:28px 18px 0}.accountKicker{font-size:8px}.accountHero h1{font-size:46px}.accountBenefits{gap:10px}.accountVisuals{position:absolute;right:0;top:auto;bottom:0;width:100%;height:190px;padding:12px 14px 18px;background:linear-gradient(180deg,transparent,rgba(5,8,25,.85) 25%)}.brandTitle{font-size:11px;margin-bottom:8px}.brandGrid{grid-template-columns:repeat(4,1fr);gap:3px 4px}.brandLogo{height:34px;font-size:8px}.brandFooter{display:none}.accountButton{min-width:220px}}
         .showcaseLoading{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:12px;background:#080e18;color:#d9c49f;font-size:13px}.showcaseLoading span{width:20px;height:20px;border:2px solid #57442c;border-top-color:#efb65e;border-radius:50%;animation:spin .8s linear infinite}
         @keyframes scrollUp{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-50%,0)}}
         @keyframes scrollDown{from{transform:translate3d(0,-50%,0)}to{transform:translate3d(0,0,0)}}
