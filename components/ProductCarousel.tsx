@@ -129,7 +129,7 @@ export default function ProductCarousel({ title, categoryId }: ProductCarouselPr
                   <div className="productCarouselInfo">
                     <strong title={product.name}>{product.name}</strong>
                     {product.card_number && <small>{product.card_number}</small>}
-                    <span className="productCarouselPrice">{money.format(Number(product.price) || 0)}</span>
+                    <span className="productCarouselPrice">{money.format(Number(product.price) || 0)} <small className="productCarouselCurrency">MXN</small></span>
                     <span className="productCarouselStock">{product.stock} disponible(s)</span>
                   </div>
                 </Link>
@@ -159,6 +159,7 @@ export default function ProductCarousel({ title, categoryId }: ProductCarouselPr
         .productCarouselInfo strong{font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:35px}
         .productCarouselInfo small{font-size:10px;color:#9ca3af}
         .productCarouselPrice{font-size:18px;font-weight:900;color:#f0b45b;margin-top:auto}
+        .productCarouselCurrency{font-size:.62em;font-weight:600}
         .productCarouselStock{font-size:10px;color:#9ca3af}
         .productCarouselArrow{position:absolute;z-index:2;top:78px;width:38px;height:38px;border:1px solid rgba(240,180,91,.5);border-radius:50%;background:#0a0e15eF;color:#f0b45b;font-size:27px;line-height:1;cursor:pointer;box-shadow:0 4px 16px #0008}
         .productCarouselArrow.previous{left:-15px}
