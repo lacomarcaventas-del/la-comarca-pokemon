@@ -80,8 +80,8 @@ export default function PokemonShowcase() {
     <div className={`verticalViewport ${column % 2 ? "down" : "up"}`} key={column}>
       <div className="verticalTrack">
         {[0, 1].map(copy => <div className="verticalSet" key={copy} aria-hidden={copy === 1}>
-          {items.map((card, index) => <div className="verticalCard" key={`${copy}-${card.id}`}>
-            <img src={showcaseImageUrl(card.image_url || "")} data-original-src={card.image_url || ""} alt={copy === 0 ? card.name : ""} loading={index === 0 && copy === 0 ? "eager" : "lazy"} fetchPriority={index === 0 && copy === 0 ? "high" : "low"} decoding="async" draggable={false} onError={e => { const img = e.currentTarget; const original = img.dataset.originalSrc || ""; if (img.src !== original && original) { img.src = original; return; } img.style.display = "none"; }}/>
+          {items.map((card, index) => <div className="verticalCard" key={`${copy}-${card.id}`} style={{ width: "76px", minWidth: "76px", maxWidth: "76px", height: "106px", minHeight: "106px", maxHeight: "106px", flex: "0 0 106px", boxSizing: "border-box", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <img style={{ display: "block", width: "100%", height: "100%", maxWidth: "100%", maxHeight: "100%", objectFit: "contain", flex: "0 0 auto" }} src={showcaseImageUrl(card.image_url || "")} data-original-src={card.image_url || ""} alt={copy === 0 ? card.name : ""} loading={index === 0 && copy === 0 ? "eager" : "lazy"} fetchPriority={index === 0 && copy === 0 ? "high" : "low"} decoding="async" draggable={false} onError={e => { const img = e.currentTarget; const original = img.dataset.originalSrc || ""; if (img.src !== original && original) { img.src = original; return; } img.style.display = "none"; }}/>
           </div>)}
         </div>)}
       </div>
