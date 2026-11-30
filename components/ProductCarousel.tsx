@@ -19,7 +19,9 @@ const money = new Intl.NumberFormat("es-MX", {
   maximumFractionDigits: 0,
 });
 
-export default function ProductCarousel() {
+type ProductCarouselProps = { title: string; categoryId?: string };
+
+export default function ProductCarousel({ title, categoryId }: ProductCarouselProps) {
   const [products, setProducts] = useState<FeaturedProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [paused, setPaused] = useState(false);
@@ -34,12 +36,14 @@ export default function ProductCarousel() {
         let from = 0;
         let available: FeaturedProduct[] = [];
         while (true) {
-          const { data, error } = await sb
+          let query = sb
             .from("cards")
             .select("id,name,image_url,price,stock,card_number")
             .eq("published", true)
-            .gt("stock", 0)
-            .range(from, from + pageSize - 1);
+            .gt("stock", 0);
+          // El carrusel de Yu-Gi-Oh! consulta exclusivamente su categoría; el primero conserva su selección actual.
+          if (categoryId) query = query.eq("category_id", categoryId);
+          const { data, error } = await query.range(from, from + pageSize - 1);
           if (error) throw error;
           const page = (data || []) as FeaturedProduct[];
           available = available.concat(page);
@@ -65,7 +69,7 @@ export default function ProductCarousel() {
     }
     loadProducts();
     return () => { active = false; };
-  }, []);
+  }, [categoryId]);
 
   useEffect(() => {
     if (paused || products.length < 2) return;
@@ -95,10 +99,10 @@ export default function ProductCarousel() {
   }
 
   return (
-    <section className="wrap sectionBlock productShowcase" aria-label="Productos destacados">
+    <section className="wrap sectionBlock productShowcase" aria-label={`Productos destacados: ${title}`}>
       <div className="sectionTitle productShowcaseHeading">
         <div>
-          <h2>Destacados de La Comarca</h2>
+          <h2>{title}</h2>
           <span>Productos disponibles en nuestro catálogo</span>
         </div>
         <Link href="/catalogo">Ver todo el catálogo →</Link>
