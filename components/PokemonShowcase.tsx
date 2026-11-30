@@ -99,7 +99,7 @@ export default function PokemonShowcase() {
           {strips.mobile.length ? strips.mobile.map((items, index) => renderColumn(items, index)) :
             Array.from({ length: 4 }, (_, column) => <div className={`verticalViewport ${column % 2 ? "down" : "up"}`} key={column}><div className="verticalTrack"><div className="verticalSet">{Array.from({ length: 7 }, (_, i) => <div className="cardSkeleton" key={i}/>)}</div></div></div>)}
         </div>
-        <Link href="/cuenta" className="accountHero" aria-label="Crear cuenta en La Comarca">
+        <Link href="/cuenta" className="accountHero" aria-label="Crear cuenta en La Comarca" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", zIndex: 50, display: "flex", visibility: "visible", opacity: 1 }}>
           <div className="accountCopy">
             <div className="accountKicker">15 AÑOS · LLEVANDO DIVERSIÓN A TODO MÉXICO</div>
             <h1>CREA TU <span>CUENTA HOY</span></h1>
