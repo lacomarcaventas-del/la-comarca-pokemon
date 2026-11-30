@@ -6,6 +6,15 @@ import { supabaseBrowser } from "../lib/supabase";
 
 type PokemonCard = { id: string; name: string; card_number: string | null; image_url: string | null; category_id: string | null };
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+const USE_STORAGE_TRANSFORMS = process.env.NEXT_PUBLIC_SUPABASE_IMAGE_TRANSFORMATIONS === "true";
+
+// Supabase Storage transforma en servidor y entrega WebP reducido; las imágenes
+// externas/placeholders conservan su URL original. No se modifica el archivo fuente.
+const showcaseImageUrl = (url: string) => {
+  if (!USE_STORAGE_TRANSFORMS || !url.includes("/storage/v1/object/public/")) return url;
+  const transformed = url.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/");
+  return `${transformed}${transformed.includes("?") ? "&" : "?"}width=240&height=336&resize=contain&quality=75`;
+};
 const HIDDEN_PRODUCTS = new Set(["producto al azar", "producto al azar 1", "producto al azar 2"]);
 
 export default function PokemonShowcase() {
@@ -72,7 +81,7 @@ export default function PokemonShowcase() {
       <div className="verticalTrack">
         {[0, 1].map(copy => <div className="verticalSet" key={copy} aria-hidden={copy === 1}>
           {items.map((card, index) => <div className="verticalCard" key={`${copy}-${card.id}`}>
-            <img src={card.image_url || ""} alt={copy === 0 ? card.name : ""} loading={index === 0 && copy === 0 ? "eager" : "lazy"} fetchPriority={index === 0 && copy === 0 ? "high" : "low"} decoding="async" draggable={false} onError={e => { e.currentTarget.style.display = "none"; }}/>
+            <img src={showcaseImageUrl(card.image_url || "")} data-original-src={card.image_url || ""} alt={copy === 0 ? card.name : ""} loading={index === 0 && copy === 0 ? "eager" : "lazy"} fetchPriority={index === 0 && copy === 0 ? "high" : "low"} decoding="async" draggable={false} onError={e => { const img = e.currentTarget; const original = img.dataset.originalSrc || ""; if (img.src !== original && original) { img.src = original; return; } img.style.display = "none"; }}/>
           </div>)}
         </div>)}
       </div>
