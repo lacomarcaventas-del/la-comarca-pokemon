@@ -99,7 +99,11 @@ export default function PokemonShowcase() {
           {strips.mobile.length ? strips.mobile.map((items, index) => renderColumn(items, index)) :
             Array.from({ length: 4 }, (_, column) => <div className={`verticalViewport ${column % 2 ? "down" : "up"}`} key={column}><div className="verticalTrack"><div className="verticalSet">{Array.from({ length: 7 }, (_, i) => <div className="cardSkeleton" key={i}/>)}</div></div></div>)}
         </div>
-        <Link href="/cuenta" className="accountHero" aria-label="Crear cuenta en La Comarca" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", zIndex: 50, display: "flex", visibility: "visible", opacity: 1 }}>
+        
+        {error && <div className="loadNotice">{error}</div>}
+        {!loading && !error && !cards.length && <div className="loadNotice">No hay cartas disponibles en este momento.</div>}
+      </section>
+      <Link href="/cuenta" className="accountHero" aria-label="Crear cuenta en La Comarca" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", zIndex: 1000, display: "flex", visibility: "visible", opacity: 1 }}>
           <div className="accountCopy">
             <div className="accountKicker">15 AÑOS · LLEVANDO DIVERSIÓN A TODO MÉXICO</div>
             <h1>CREA TU <span>CUENTA HOY</span></h1>
@@ -114,11 +118,8 @@ export default function PokemonShowcase() {
             <div className="brandFooter">La Comarca · TCG & Hobby</div>
           </div>
         </Link>
-        {error && <div className="loadNotice">{error}</div>}
-        {!loading && !error && !cards.length && <div className="loadNotice">No hay cartas disponibles en este momento.</div>}
-      </section>
       <style jsx>{`
-        .accountHero{position:absolute;left:50%;right:auto;top:50%;transform:translate(-50%,-50%);z-index:20;display:flex;align-items:center;width:min(66%,900px);min-height:210px;overflow:hidden;text-decoration:none;background:radial-gradient(circle at 82% 45%,rgba(255,0,220,.2),transparent 27%),radial-gradient(circle at 12% 50%,rgba(0,220,255,.16),transparent 32%),linear-gradient(115deg,#050819,#0b0920 52%,#16051f);border-top:1px solid rgba(0,238,255,.3);border-bottom:1px solid rgba(255,40,220,.45);isolation:isolate}
+        .accountHero{position:absolute;left:50%;right:auto;top:50%;transform:translate(-50%,-50%);z-index:1000;display:flex;align-items:center;width:min(66%,900px);min-height:210px;overflow:hidden;text-decoration:none;background:radial-gradient(circle at 82% 45%,rgba(255,0,220,.2),transparent 27%),radial-gradient(circle at 12% 50%,rgba(0,220,255,.16),transparent 32%),linear-gradient(115deg,#050819,#0b0920 52%,#16051f);border-top:1px solid rgba(0,238,255,.3);border-bottom:1px solid rgba(255,40,220,.45);isolation:isolate}
         .accountHero:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 150px,rgba(0,220,255,.035) 151px,rgba(255,30,220,.07) 152px,transparent 154px);pointer-events:none}
         .accountHero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#00eaff,#ff20e7,#00eaff,transparent);box-shadow:0 0 15px #00eaff,0 0 30px #ff20e7}
         .accountCopy{position:relative;z-index:3;width:55%;padding:24px 14px 22px clamp(22px,4vw,58px);box-sizing:border-box}
@@ -139,7 +140,7 @@ export default function PokemonShowcase() {
         .brand-1{font-family:Georgia,serif;font-size:15px}.brand-2{color:#ff3b35;font-size:15px}.brand-3{color:#31dfff;font-size:14px;font-style:italic}.brand-4{color:#f0d39b;font-family:Georgia,serif}.brand-5{font-family:Georgia,serif;font-size:14px}.brand-6{font-size:12px}.brand-7{color:#ff77b7}.brand-8{color:#ff9b24;font-size:14px}.brand-9{color:#ef3a35;font-family:Georgia,serif}.brand-10{color:#55aaff;font-size:14px}
         .brandFooter{text-align:right;margin-top:12px;color:rgba(220,235,255,.6);font:600 10px Arial,sans-serif}
         .accountHero:hover .accountButton{filter:brightness(1.1)}
-        .pokemonShowcase{min-height:100vh;width:100%;background:#080e18;color:#fff;overflow:hidden}
+        .pokemonShowcase{position:relative;isolation:isolate;min-height:100vh;width:100%;background:#080e18;color:#fff;overflow:hidden}
         .columnsStage{position:relative;min-height:100vh;overflow:hidden;background:
           radial-gradient(ellipse at 50% 48%,rgba(20,65,103,.72) 0%,rgba(9,24,42,.35) 38%,transparent 68%),
           radial-gradient(ellipse at 4% 18%,rgba(0,154,255,.22),transparent 28%),
