@@ -99,10 +99,46 @@ export default function PokemonShowcase() {
           {strips.mobile.length ? strips.mobile.map((items, index) => renderColumn(items, index)) :
             Array.from({ length: 4 }, (_, column) => <div className={`verticalViewport ${column % 2 ? "down" : "up"}`} key={column}><div className="verticalTrack"><div className="verticalSet">{Array.from({ length: 7 }, (_, i) => <div className="cardSkeleton" key={i}/>)}</div></div></div>)}
         </div>
+        <Link href="/cuenta" className="accountHero" aria-label="Crear cuenta en La Comarca">
+          <div className="accountCopy">
+            <div className="accountKicker">15 AÑOS · LLEVANDO DIVERSIÓN A TODO MÉXICO</div>
+            <h1>CREA TU <span>CUENTA HOY</span></h1>
+            <div className="accountBenefits"><span>◈ COMPRA</span><span>◇ COLECCIONA</span><span>♧ DISFRUTA</span></div>
+            <div className="accountButton">♙ &nbsp; CREAR CUENTA &nbsp; →</div>
+          </div>
+          <div className="accountVisuals" aria-hidden="true">
+            <div className="brandTitle">TUS MUNDOS FAVORITOS</div>
+            <div className="brandGrid">
+              {["Pokémon","Magic: The Gathering","Yu-Gi-Oh!","One Piece","Disney Lorcana","Weiß Schwarz","Gundam Card Game","hololive","RIFTBOUND","Dungeons & Dragons","HeroClix","Juegos de Mesa","Modelismo","Accesorios"].map((name,i) => <div className={`brandLogo brand-${i}`} key={name}>{name}</div>)}
+            </div>
+            <div className="brandFooter">La Comarca · TCG & Hobby</div>
+          </div>
+        </Link>
         {error && <div className="loadNotice">{error}</div>}
         {!loading && !error && !cards.length && <div className="loadNotice">No hay cartas disponibles en este momento.</div>}
       </section>
       <style jsx>{`
+        .accountHero{position:absolute;left:50%;right:auto;top:50%;transform:translate(-50%,-50%);z-index:20;display:flex;align-items:center;width:min(66%,900px);min-height:210px;overflow:hidden;text-decoration:none;background:radial-gradient(circle at 82% 45%,rgba(255,0,220,.2),transparent 27%),radial-gradient(circle at 12% 50%,rgba(0,220,255,.16),transparent 32%),linear-gradient(115deg,#050819,#0b0920 52%,#16051f);border-top:1px solid rgba(0,238,255,.3);border-bottom:1px solid rgba(255,40,220,.45);isolation:isolate}
+        .accountHero:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 150px,rgba(0,220,255,.035) 151px,rgba(255,30,220,.07) 152px,transparent 154px);pointer-events:none}
+        .accountHero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#00eaff,#ff20e7,#00eaff,transparent);box-shadow:0 0 15px #00eaff,0 0 30px #ff20e7}
+        .accountCopy{position:relative;z-index:3;width:55%;padding:24px 14px 22px clamp(22px,4vw,58px);box-sizing:border-box}
+        .accountKicker{font:800 11px/1.2 Arial,sans-serif;letter-spacing:.18em;color:#8defff;text-shadow:0 0 10px rgba(0,220,255,.7);margin-bottom:10px}
+        .accountHero h1{margin:0;font:900 clamp(42px,6vw,70px)/.9 Arial,sans-serif;letter-spacing:-.045em;color:#fff;text-transform:uppercase;text-shadow:0 0 12px rgba(255,255,255,.25)}
+        .accountHero h1 span{display:block;background:linear-gradient(90deg,#32eaff,#738cff,#ff3be7);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 12px rgba(255,35,220,.55))}
+        .accountBenefits{display:flex;gap:20px;flex-wrap:wrap;margin-top:18px;color:#d9eaff;font:800 11px Arial,sans-serif;letter-spacing:.08em}
+        .accountBenefits span{white-space:nowrap}
+        .accountButton{display:inline-flex;align-items:center;justify-content:center;min-width:250px;margin-top:20px;padding:14px 24px;border:1px solid #ff58f2;border-radius:12px;background:linear-gradient(100deg,#681cff,#e91bd7);color:#fff;font:900 15px Arial,sans-serif;letter-spacing:.06em;box-shadow:0 0 12px rgba(164,36,255,.75),0 0 28px rgba(255,25,220,.35);transition:.2s}
+        .accountVisuals{position:absolute;right:2%;top:0;width:44%;height:100%;padding:24px 2.5% 22px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;z-index:2}
+        .brandTitle{text-align:center;color:#fff;font:800 16px/1.25 Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;margin-bottom:18px}
+        .brandTitle:before,.brandTitle:after{content:"";display:inline-block;width:9%;height:1px;vertical-align:middle;margin:0 12px;background:linear-gradient(90deg,transparent,#ff2de2)}
+        .brandTitle:after{background:linear-gradient(90deg,#00dfff,transparent)}
+        .brandGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px 10px}
+        .brandLogo{height:54px;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 7px;box-sizing:border-box;border-right:1px solid rgba(255,255,255,.18);font:900 12px/1.05 Arial,sans-serif;letter-spacing:.02em;color:#fff}
+        .brandLogo:nth-child(4n){border-right:0}
+        .brand-0{color:#ffd83d;font-size:16px;font-style:italic;text-shadow:0 0 7px #2677ff}
+        .brand-1{font-family:Georgia,serif;font-size:15px}.brand-2{color:#ff3b35;font-size:15px}.brand-3{color:#31dfff;font-size:14px;font-style:italic}.brand-4{color:#f0d39b;font-family:Georgia,serif}.brand-5{font-family:Georgia,serif;font-size:14px}.brand-6{font-size:12px}.brand-7{color:#ff77b7}.brand-8{color:#ff9b24;font-size:14px}.brand-9{color:#ef3a35;font-family:Georgia,serif}.brand-10{color:#55aaff;font-size:14px}
+        .brandFooter{text-align:right;margin-top:12px;color:rgba(220,235,255,.6);font:600 10px Arial,sans-serif}
+        .accountHero:hover .accountButton{filter:brightness(1.1)}
         .pokemonShowcase{min-height:100vh;width:100%;background:#080e18;color:#fff;overflow:hidden}
         .columnsStage{position:relative;min-height:100vh;overflow:hidden;background:
           radial-gradient(ellipse at 50% 48%,rgba(20,65,103,.72) 0%,rgba(9,24,42,.35) 38%,transparent 68%),
@@ -155,6 +191,7 @@ export default function PokemonShowcase() {
         .orbBall:before{content:"";position:absolute;inset:0 0 50%;border-radius:100px 100px 0 0;background:linear-gradient(145deg,#ff7770,#bd2738)}
         .orbBall i{position:absolute;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%);border:6px solid #111a28;border-radius:50%;background:#f4f0e7;box-shadow:0 0 0 3px #f4f0e7}
         @media(max-width:900px){.accountHero{width:82%;min-height:205px}.accountCopy{width:58%}.accountVisuals{width:45%;right:0}.brandGrid{grid-template-columns:repeat(3,1fr)}.brandLogo:nth-child(4n){border-right:1px solid rgba(255,255,255,.18)}.brandLogo:nth-child(3n){border-right:0}}
+        @media(max-width:700px){.accountHero{min-height:320px;top:50%;left:50%;width:94%;transform:translate(-50%,-50%);}.accountCopy{width:100%;padding:28px 18px 0}.accountKicker{font-size:8px}.accountHero h1{font-size:46px}.accountBenefits{gap:10px}.accountVisuals{position:absolute;right:0;top:auto;bottom:0;width:100%;height:190px;padding:12px 14px 18px;background:linear-gradient(180deg,transparent,rgba(5,8,25,.85) 25%)}.brandTitle{font-size:11px;margin-bottom:8px}.brandGrid{grid-template-columns:repeat(4,1fr);gap:3px 4px}.brandLogo{height:34px;font-size:8px}.brandFooter{display:none}.accountButton{min-width:220px}}
         .showcaseLoading{min-height:100vh;display:flex;align-items:center;justify-content:center;gap:12px;background:#080e18;color:#d9c49f;font-size:13px}.showcaseLoading span{width:20px;height:20px;border:2px solid #57442c;border-top-color:#efb65e;border-radius:50%;animation:spin .8s linear infinite}
         @keyframes scrollUp{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-50%,0)}}
         @keyframes scrollDown{from{transform:translate3d(0,-50%,0)}to{transform:translate3d(0,0,0)}}
