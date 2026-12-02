@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { supabaseBrowser } from "../lib/supabase";
+import { trackEventOnce } from "../lib/analytics";
 
 type FeaturedProduct = {
   id: string;
@@ -72,6 +73,31 @@ export default function ProductCarousel({ title, categoryId }: ProductCarouselPr
   }, [categoryId]);
 
   useEffect(() => {
+    const root = trackRef.current;
+    if (!root || products.length === 0 || typeof IntersectionObserver === "undefined") return;
+    const timers = new Map<Element, number>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.55) {
+          if (timers.has(entry.target)) continue;
+          const node = entry.target as HTMLElement;
+          const productId = node.dataset.productId || "";
+          const timer = window.setTimeout(() => {
+            timers.delete(entry.target);
+            if (productId) void trackEventOnce("product_impression", productId, { product_id: productId, ...(categoryId ? { category_id: categoryId } : {}) });
+          }, 900);
+          timers.set(entry.target, timer);
+        } else {
+          const timer = timers.get(entry.target);
+          if (timer !== undefined) { window.clearTimeout(timer); timers.delete(entry.target); }
+        }
+      }
+    }, { threshold: [0, 0.55, 1] });
+    root.querySelectorAll<HTMLElement>("[data-product-id]").forEach(node => observer.observe(node));
+    return () => { observer.disconnect(); timers.forEach(timer => window.clearTimeout(timer)); timers.clear(); };
+  }, [products, categoryId]);
+
+  useEffect(() => {
     if (paused || products.length < 2) return;
     const timer = window.setInterval(() => {
       const track = trackRef.current;
@@ -117,7 +143,7 @@ export default function ProductCarousel({ title, categoryId }: ProductCarouselPr
             <button type="button" className="productCarouselArrow previous" aria-label="Productos anteriores" onClick={() => move(-1)}>‹</button>
             <div className="productCarouselTrack" ref={trackRef}>
               {products.map((product) => (
-                <Link href="/catalogo" className="productCarouselCard" data-product-card key={product.id}>
+                <Link href="/catalogo" className="productCarouselCard" data-product-card data-product-id={product.id} key={product.id}>
                   <div className="productCarouselImage">
                     <img
                       src={product.image_url || "/placeholder.svg"}
