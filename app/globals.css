@@ -945,3 +945,146 @@
     background-position:center;
   }
 }
+
+
+/* Shopping cart redesign — isolated to the catalog modal */
+.publicStore .cartModal{
+  z-index:120;
+  padding:clamp(10px,3vw,28px);
+  background:rgba(2,5,9,.82);
+  backdrop-filter:blur(7px);
+}
+.publicStore .cartModalBox{
+  width:min(810px,96vw);
+  max-height:min(92vh,940px);
+  padding:0;
+  overflow:auto;
+  border:1px solid rgba(240,180,91,.78);
+  border-radius:24px;
+  background:linear-gradient(155deg,#111d2a 0%,#09111b 55%,#0b1018 100%);
+  box-shadow:0 28px 90px rgba(0,0,0,.72),0 0 0 1px rgba(255,211,132,.08),0 0 34px rgba(205,133,48,.12);
+  scrollbar-color:#80603a #0b1119;
+}
+.cartModalHeader{
+  position:sticky;top:0;z-index:3;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:22px clamp(18px,3vw,30px) 18px;
+  border-bottom:1px solid rgba(240,180,91,.34);
+  background:linear-gradient(100deg,rgba(10,17,26,.98),rgba(24,30,38,.97));
+}
+.cartEyebrow{display:block;margin-bottom:5px;color:#c99b5c;font-size:10px;font-weight:800;letter-spacing:.19em}
+.cartModalHeader h2{
+  display:flex;align-items:center;gap:11px;margin:0!important;
+  color:#fff0d3!important;font-family:'Cinzel',Georgia,serif;font-size:clamp(23px,4vw,31px);
+}
+.cartModalHeader h2 span{color:#e8ad52}
+.cartClose{
+  flex:0 0 42px;width:42px;height:42px;padding:0;border-radius:50%;
+  border:1px solid rgba(240,180,91,.48);background:#121e2b;color:#f6dfb8;
+  font-size:27px;line-height:1;
+}
+.cartModal .cartLine{
+  display:flex;align-items:center;
+  margin:18px clamp(14px,2.5vw,24px);
+  padding:14px 16px;
+  border:1px solid rgba(240,180,91,.25);
+  border-radius:16px;background:linear-gradient(120deg,#172536,#0d1723);
+  box-shadow:inset 0 1px rgba(255,255,255,.035);
+}
+.cartModal .cartLine .row{width:100%;align-items:center;flex-wrap:nowrap;gap:12px}
+.cartModal .cartLine .row>*{min-width:0}
+.cartModal .cartLine .row>div{align-items:center!important}
+.cartModal .cartLine .row>div>div:nth-child(2){min-width:0}
+.cartModal .cartLine b{display:block;color:#fff7e9;font-size:15px;line-height:1.35}
+.cartModal .cartLine .muted{margin-top:3px;color:#aeb8c5}
+.cartModal .cartLine .actions{display:flex;gap:6px;flex-wrap:nowrap}
+.cartModal .cartLine .actions button{min-width:38px;padding:8px 12px}
+.cartModal .cartLine .actions input{height:38px;padding:6px}
+.cartModal .cartLine .danger{flex:0 0 auto;padding:9px 13px}
+.cartProductsTotal{
+  display:flex;align-items:center;justify-content:flex-end;gap:16px;
+  margin:0 clamp(18px,3vw,30px) 18px;padding:16px 2px;
+  border-top:1px solid rgba(240,180,91,.25);
+  color:#e9e3d9;font-weight:700;
+}
+.cartProductsTotal strong{color:#ffc15e;font-size:clamp(22px,4vw,29px);white-space:nowrap}
+.cartProductsTotal small{font-size:.55em;letter-spacing:.06em}
+.cartModal .checkoutPanel{
+  margin:0 clamp(14px,2.5vw,24px) 18px;
+  padding:clamp(16px,2.5vw,24px);
+  border:1px solid rgba(240,180,91,.25);
+  border-radius:18px;
+  background:linear-gradient(145deg,#142235,#0d1723);
+}
+.cartModal .checkoutPanel h3{
+  margin:0 0 7px;color:#ffda9a;font-family:'Cinzel',Georgia,serif;font-size:19px
+}
+.cartModal .checkoutPanel>p{margin:0 0 16px;line-height:1.55}
+.cartModal .shippingChoice{
+  display:flex!important;align-items:center;gap:13px;
+  min-height:78px;margin:0!important;padding:12px 15px!important;
+  border:1px solid rgba(240,180,91,.28)!important;border-radius:14px;
+  background:linear-gradient(110deg,#101b29,#0b141f)!important;
+  transition:border-color .18s,background .18s,box-shadow .18s;
+}
+.cartModal .shippingChoice.selected{
+  border-color:#e9ae4e!important;
+  background:linear-gradient(110deg,#302516,#15202a)!important;
+  box-shadow:0 0 0 1px rgba(240,180,91,.16),0 0 20px rgba(240,180,91,.1);
+}
+.cartModal .shippingChoiceIcon{
+  flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;
+  border:1px solid rgba(240,180,91,.3);border-radius:12px;
+  background:#172638;color:#f4bd64;font-size:21px;
+}
+.cartModal .shippingChoiceCopy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+.cartModal .shippingChoiceCopy b{color:#f5eee2;font-size:14px}
+.cartModal .shippingChoiceCopy strong{color:#ffd083;font-size:13px}
+.cartModal .shippingChoiceCopy small{color:#aeb8c5;font-size:12px;line-height:1.35}
+.cartModal .shippingChoice input[type=radio]{
+  flex:0 0 19px;width:19px;height:19px;margin:0 2px 0 8px;
+  accent-color:#e9ae4e;cursor:pointer;
+}
+.cartModal .checkoutPanel>div[role=note]{
+  border-color:rgba(222,164,78,.35)!important;background:rgba(81,54,20,.2);
+  color:#eadcc6;line-height:1.55!important;
+}
+.cartModal .checkoutPanel textarea{min-height:68px}
+.cartModal .checkoutPanel button[type=submit]{
+  width:100%;min-height:58px;margin-top:10px;border-radius:14px;
+  background:linear-gradient(110deg,#f5bd55,#dc8a25 58%,#b76b1d);
+  border:1px solid #ffdb8c;color:#17120b;font-size:16px;
+  box-shadow:0 8px 22px rgba(218,139,37,.22);
+}
+.cartModalFooter{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px clamp(18px,3vw,30px) 18px;
+  border-top:1px solid rgba(240,180,91,.18);
+  color:#8f9baa;font-size:11px;
+}
+.cartModalFooter .btn2{padding:9px 13px;font-size:12px}
+@media(max-width:600px){
+  .publicStore .cartModal{padding:7px;align-items:center}
+  .publicStore .cartModalBox{width:100%;max-height:94vh;border-radius:18px}
+  .cartModalHeader{padding:16px 15px 13px}
+  .cartModalHeader h2{font-size:23px}
+  .cartClose{flex-basis:38px;width:38px;height:38px}
+  .cartModal .cartLine{margin:12px 10px;padding:11px 9px}
+  .cartModal .cartLine .row{gap:7px}
+  .cartModal .cartLine .row>div{gap:8px!important}
+  .cartModal .cartLine .danger{padding:8px 9px;font-size:11px}
+  .cartModal .cartLine .actions button{min-width:31px;padding:7px 9px}
+  .cartModal .cartLine .actions input{width:44px!important}
+  .cartProductsTotal{margin:0 15px 13px;padding:13px 0;gap:9px}
+  .cartModal .checkoutPanel{margin:0 10px 12px;padding:14px 11px}
+  .cartModal .shippingChoice{min-height:72px;padding:10px!important;gap:9px}
+  .cartModal .shippingChoiceIcon{width:35px;height:35px;flex-basis:35px}
+  .cartModal .shippingChoiceCopy b{font-size:12px}
+  .cartModal .shippingChoiceCopy strong{font-size:12px}
+  .cartModal .shippingChoiceCopy small{font-size:10px}
+  .cartModal .shippingChoice input[type=radio]{margin-left:2px}
+  .cartModalFooter{padding:12px 14px 15px}
+}
+@media(prefers-reduced-motion:reduce){
+  .cartModal .shippingChoice{transition:none}
+}
