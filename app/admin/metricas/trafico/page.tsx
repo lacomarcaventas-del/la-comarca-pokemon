@@ -160,10 +160,11 @@ export default function TrafficAnalyticsPage() {
         <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", marginTop: 20, gap: 12 }}>
           <Metric label="Sesiones" value={summary.sessions.toLocaleString("es-MX")} detail="Navegadores registrados" />
           <Metric label="Páginas vistas" value={summary.views.toLocaleString("es-MX")} detail="Vistas registradas" />
-          <Metric label="Productos vistos" value={summary.productViews.toLocaleString("es-MX")} detail="Visibles durante al menos 0.9 s" />
+          <Metric label="Productos vistos" value={summary.productViews.toLocaleString("es-MX")} detail="≥55% visibles durante 0.9 s" />
           <Metric label="Imágenes ampliadas" value={summary.productImageOpens.toLocaleString("es-MX")} detail="Consultas de imagen" />
           <Metric label="Compras atribuidas" value={summary.purchases.toLocaleString("es-MX")} detail={money(summary.revenue) + " registrados"} />
         </div>
+        <p className="muted" style={{ fontSize: 12, margin: "8px 0 0" }}>Las vistas verificadas se contabilizan desde esta versión. El evento histórico product_view se conserva, pero no se mezcla porque antes se disparaba al intentar agregar al carrito.</p>
         <div style={{ display: "grid", gap: 8, marginTop: 16 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <span className="muted" style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em" }}>Vista activa:</span>
