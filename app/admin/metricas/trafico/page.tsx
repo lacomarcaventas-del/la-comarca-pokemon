@@ -57,9 +57,22 @@ export default function TrafficAnalyticsPage() {
       const { data, error: queryError } = await sb.from("analytics_events").select("id,event,session_id,occurred_at,payload").gte("occurred_at", since).order("occurred_at", { ascending: false }).limit(5000);
       if (queryError) throw queryError;
       setEvents((data || []) as EventRow[]); setTruncated((data || []).length === 5000);
-      const { data: products, error: productsError } = await sb.from("cards").select("id,name").limit(2000);
-      if (productsError) throw productsError;
-      const names: Record<string, string> = {}; (products || []).forEach((p: { id: string; name: string }) => { names[p.id] = p.name; }); setProductNames(names);
+      // Load every product name in stable batches instead of silently stopping at 2,000.
+      const names: Record<string, string> = {};
+      const productBatchSize = 1000;
+      for (let from = 0; ; from += productBatchSize) {
+        const { data: products, error: productsError } = await sb
+          .from("cards")
+          .select("id,name")
+          .order("id", { ascending: true })
+          .range(from, from + productBatchSize - 1);
+        if (productsError) throw productsError;
+        for (const product of (products || []) as { id: string; name: string }[]) {
+          names[product.id] = product.name;
+        }
+        if (!products || products.length < productBatchSize) break;
+      }
+      setProductNames(names);
     } catch (e: unknown) { setError(e instanceof Error ? e.message : "No fue posible cargar la analítica web."); }
     finally { setLoading(false); }
   }, [sb, router, days]);
