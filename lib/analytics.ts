@@ -1,6 +1,8 @@
 export type AnalyticsEvent =
   | "page_view"
-  | "product_view"
+  | "product_view" // Evento histórico; no se usa como impresión.
+  | "product_impression"
+  | "product_image_open"
   | "search"
   | "category_view"
   | "add_to_cart"
@@ -31,8 +33,8 @@ function getInternalDevice() {
   }
 }
 
-export function trackEvent(event: AnalyticsEvent, payload: EventPayload = {}) {
-  if (typeof window === "undefined") return;
+export async function trackEvent(event: AnalyticsEvent, payload: EventPayload = {}): Promise<boolean> {
+  if (typeof window === "undefined") return false;
   try {
     const sessionId = getSessionId();
     const internalDevice = getInternalDevice();
@@ -41,14 +43,28 @@ export function trackEvent(event: AnalyticsEvent, payload: EventPayload = {}) {
       ...(internalDevice ? { internal_device: internalDevice } : {}),
       page: window.location.pathname.slice(0, 160),
     };
-    fetch("/api/analytics", {
+    const response = await fetch("/api/analytics", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ event, sessionId, payload: safePayload }),
       keepalive: true,
       credentials: "same-origin",
-    }).catch(() => {});
+    });
+    return response.ok;
   } catch {
     // Analytics must never interrupt shopping or checkout.
+    return false;
+  }
+}
+
+export async function trackEventOnce(event: AnalyticsEvent, key: string, payload: EventPayload = {}) {
+  if (typeof window === "undefined" || !key) return;
+  const storageKey = `lc_analytics_once:${event}:${key}`;
+  try {
+    if (sessionStorage.getItem(storageKey)) return;
+    const sent = await trackEvent(event, payload);
+    if (sent) sessionStorage.setItem(storageKey, "1");
+  } catch {
+    // Storage or network failures must never interrupt shopping.
   }
 }
