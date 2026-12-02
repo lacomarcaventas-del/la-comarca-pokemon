@@ -20,7 +20,7 @@ const localDayStartUtc = (daysAgo: number) => {
 const localDateLabel = (date: Date) => new Intl.DateTimeFormat("es-MX", { timeZone: TIME_ZONE, day: "2-digit", month: "short" }).format(date);
 const decodeGeo = (value: string) => { try { return decodeURIComponent(value); } catch { return value; } };
 const money = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(n);
-const labels: Record<string, string> = { page_view: "Página vista", product_view: "Interacción con producto", search: "Búsqueda", category_view: "Categoría", add_to_cart: "Añadido al carrito", cart_open: "Carrito abierto", checkout_started: "Checkout iniciado", purchase: "Compra confirmada" };
+const labels: Record<string, string> = { page_view: "Página vista", product_view: "Evento histórico (medición anterior)", product_impression: "Producto visto", product_image_open: "Imagen de producto ampliada", search: "Búsqueda", category_view: "Categoría", add_to_cart: "Añadido al carrito", cart_open: "Carrito abierto", checkout_started: "Checkout iniciado", purchase: "Compra confirmada" };
 const shortDate = (date: Date) => date.toLocaleDateString("es-MX", { day: "2-digit", month: "short" });
 
 function Ranking({ title, rows, empty }: { title: string; rows: [string, number][]; empty: string }) {
@@ -96,7 +96,7 @@ export default function TrafficAnalyticsPage() {
     const count = (name: string) => visibleEvents.filter(e => e.event === name).length;
     const purchases = visibleEvents.filter(e => e.event === "purchase");
     const uniqueSessions = (name: string) => new Set(visibleEvents.filter(e => e.event === name).map(e => e.session_id)).size;
-    return { sessions: sessions.length, views: count("page_view"), productViews: count("product_view"), cartOpens: count("cart_open"), carts: count("add_to_cart"), checkouts: count("checkout_started"), purchases: purchases.length, revenue: purchases.reduce((sum, e) => sum + Number(e.payload.value || 0), 0), productSessions: uniqueSessions("product_view"), cartSessions: uniqueSessions("add_to_cart"), checkoutSessions: uniqueSessions("checkout_started"), purchaseSessions: uniqueSessions("purchase") };
+    return { sessions: sessions.length, views: count("page_view"), productViews: count("product_impression"), productImageOpens: count("product_image_open"), cartOpens: count("cart_open"), carts: count("add_to_cart"), checkouts: count("checkout_started"), purchases: purchases.length, revenue: purchases.reduce((sum, e) => sum + Number(e.payload.value || 0), 0), productSessions: uniqueSessions("product_impression"), cartSessions: uniqueSessions("add_to_cart"), checkoutSessions: uniqueSessions("checkout_started"), purchaseSessions: uniqueSessions("purchase") };
   }, [visibleEvents, sessions]);
 
   const aggregate = useCallback((key: string, fallback: string, only = "page_view") => {
@@ -105,7 +105,8 @@ export default function TrafficAnalyticsPage() {
     return [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   }, [visibleEvents]);
   const topPages = aggregate("page", "—"), topCities = aggregate("city", "No disponible"), topCountries = aggregate("country", "No disponible"), sources = aggregate("source", "direct"), devices = aggregate("device", "No disponible"), campaigns = aggregate("campaign", "Sin campaña"), categories = aggregate("category_name", "Sin categoría", "category_view");
-  const topProducts = useMemo(() => { const map = new Map<string, number>(); for (const e of visibleEvents.filter(x => x.event === "product_view" || x.event === "add_to_cart")) { const id = String(e.payload.product_id || ""); if (id) map.set(id, (map.get(id) || 0) + 1); } return [...map.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([id,n])=>[productNames[id] || id.slice(0,8),n] as [string,number]); }, [visibleEvents, productNames]);
+  const topProducts = useMemo(() => { const map = new Map<string, number>(); for (const e of visibleEvents.filter(x => x.event === "product_impression")) { const id = String(e.payload.product_id || ""); if (id) map.set(id, (map.get(id) || 0) + 1); } return [...map.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([id,n])=>[productNames[id] || id.slice(0,8),n] as [string,number]); }, [visibleEvents, productNames]);
+  const topAddedProducts = useMemo(() => { const map = new Map<string, number>(); for (const e of visibleEvents.filter(x => x.event === "add_to_cart")) { const id = String(e.payload.product_id || ""); if (id) map.set(id, (map.get(id) || 0) + 1); } return [...map.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([id,n])=>[productNames[id] || id.slice(0,8),n] as [string,number]); }, [visibleEvents, productNames]);
 
   const daily = useMemo(() => {
     const buckets = Array.from({ length: days }, (_, i) => {
@@ -159,7 +160,8 @@ export default function TrafficAnalyticsPage() {
         <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", marginTop: 20, gap: 12 }}>
           <Metric label="Sesiones" value={summary.sessions.toLocaleString("es-MX")} detail="Navegadores registrados" />
           <Metric label="Páginas vistas" value={summary.views.toLocaleString("es-MX")} detail="Vistas registradas" />
-          <Metric label="Interés en productos" value={summary.productViews.toLocaleString("es-MX")} detail="Interacciones capturadas" />
+          <Metric label="Productos vistos" value={summary.productViews.toLocaleString("es-MX")} detail="Visibles durante al menos 0.9 s" />
+          <Metric label="Imágenes ampliadas" value={summary.productImageOpens.toLocaleString("es-MX")} detail="Consultas de imagen" />
           <Metric label="Compras atribuidas" value={summary.purchases.toLocaleString("es-MX")} detail={money(summary.revenue) + " registrados"} />
         </div>
         <div style={{ display: "grid", gap: 8, marginTop: 16 }}>
@@ -204,7 +206,8 @@ export default function TrafficAnalyticsPage() {
 
       {tab === "comportamiento" && <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 16 }}>
         <Ranking title="Páginas más consultadas" rows={topPages} empty="Aún no hay datos." />
-        <Ranking title="Productos con interacción" rows={topProducts} empty="Aún no hay interacciones con productos." />
+        <Ranking title="Productos más vistos" rows={topProducts} empty="Aún no hay vistas verificadas de productos." />
+        <Ranking title="Productos más añadidos" rows={topAddedProducts} empty="Aún no hay productos añadidos al carrito." />
         <Ranking title="Categorías consultadas" rows={categories} empty="Aún no hay interacciones por categoría." />
         <section className="panel"><h2>Acciones en la tienda</h2>{[["Búsquedas", visibleEvents.filter(e=>e.event==="search").length],["Carritos abiertos",summary.cartOpens],["Añadidos al carrito",summary.carts],["Checkouts iniciados",summary.checkouts]].map(([name,n])=><div className="row" key={String(name)}><span>{name}</span><b>{Number(n).toLocaleString("es-MX")}</b></div>)}</section>
       </div>}
