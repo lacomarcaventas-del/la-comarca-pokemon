@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const allowedEvents = new Set([
-  "page_view", "product_view", "search", "category_view",
+  "page_view", "product_view", "product_impression", "product_image_open", "search", "category_view",
   "add_to_cart", "cart_open", "checkout_started", "purchase",
 ]);
 
