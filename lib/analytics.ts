@@ -1,6 +1,8 @@
 export type AnalyticsEvent =
   | "page_view"
-  | "product_view"
+  | "product_view" // Legacy event: previously emitted on add-to-cart attempts.
+  | "product_impression"
+  | "product_image_open"
   | "search"
   | "category_view"
   | "add_to_cart"
@@ -28,6 +30,18 @@ function getInternalDevice() {
     return value === "store_pc" || value === "marco_mobile_chrome" ? value : undefined;
   } catch {
     return undefined;
+  }
+}
+
+export function trackEventOnce(event: AnalyticsEvent, key: string, payload: EventPayload = {}) {
+  if (typeof window === "undefined" || !key) return;
+  try {
+    const storageKey = `lc_analytics_once:${event}:${key}`;
+    if (sessionStorage.getItem(storageKey)) return;
+    sessionStorage.setItem(storageKey, "1");
+    trackEvent(event, payload);
+  } catch {
+    // A tracking/storage failure must never interrupt shopping.
   }
 }
 
