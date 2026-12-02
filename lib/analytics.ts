@@ -57,14 +57,20 @@ export async function trackEvent(event: AnalyticsEvent, payload: EventPayload = 
   }
 }
 
+const pendingAnalyticsEvents = new Set<string>();
+
 export async function trackEventOnce(event: AnalyticsEvent, key: string, payload: EventPayload = {}) {
   if (typeof window === "undefined" || !key) return;
   const storageKey = `lc_analytics_once:${event}:${key}`;
+  if (pendingAnalyticsEvents.has(storageKey)) return;
+  pendingAnalyticsEvents.add(storageKey);
   try {
     if (sessionStorage.getItem(storageKey)) return;
     const sent = await trackEvent(event, payload);
     if (sent) sessionStorage.setItem(storageKey, "1");
   } catch {
     // Storage or network failures must never interrupt shopping.
+  } finally {
+    pendingAnalyticsEvents.delete(storageKey);
   }
 }
