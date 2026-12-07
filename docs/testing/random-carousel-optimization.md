@@ -44,3 +44,11 @@ El inventario medido anteriormente contiene 666 filas (627 elegibles). La pagina
 
 ## Estado de validación
 Los cambios están guardados en la rama aislada de GitHub. El commit `72820130c11e6c6a22f092d0ecaf811de1d70ecb` pasó el build de Vercel y quedó en estado READY. Los cambios posteriores de coordinación de carga inicial requieren confirmar el nuevo build. Las pruebas funcionales siguen pendientes porque Supabase está restringido; no se ha aplicado la migración SQL ni se ha modificado producción.
+
+
+## Refuerzos de estabilidad (6 dic 2026)
+- Catálogo: cada cambio de filtros invalida las solicitudes previas; la primera página se resuelve antes de habilitar “Cargar más”. Las respuestas de paginación obsoletas se descartan y se bloquean dobles solicitudes.
+- Administración: generación de solicitudes por búsqueda, invalidación de respuestas anteriores y bloqueo de paginación mientras se aplica el nuevo término.
+- Búsqueda: los términos se escapan para patrones LIKE y se citan como literales PostgREST; ya no se eliminan comas/paréntesis ni se alteran silenciosamente términos con puntuación.
+- Analytics: registra resultados actualmente cargados y si la página inicial indica que existen más resultados. El conteo se identifica como parcial cuando corresponde.
+- Administración: los conteos por categoría se etiquetan explícitamente como cargados, no como totales del inventario.
