@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "../../lib/supabase";
 type Card={id:string;name:string;category_id:string|null;set_id:string|null;card_number:string|null;rarity:string|null;language:string;condition:string;image_url:string|null;price:number;stock:number;published:boolean;sets?:{name:string}[]|null;categories?:{name:string}[]|null};
