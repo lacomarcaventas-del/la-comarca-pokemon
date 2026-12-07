@@ -16,48 +16,91 @@ export default function Login(){
 
   useEffect(()=>{
     const sb=supabaseBrowser();
+    let active=true;
     let recoveryDetected=window.location.hash.includes("type=recovery");
-    if(recoveryDetected){setRecovery(true);setChecking(false);}
-    const {data:{subscription}}=sb.auth.onAuthStateChange(async (event, session)=>{
+
+    if(recoveryDetected){
+      setRecovery(true);
+      setChecking(false);
+    }
+
+    // El listener solo atiende recuperación. No consulta profiles aquí:
+    // signInWithPassword y la comprobación de sesión inicial se encargan
+    // de verificar el perfil una sola vez cada uno.
+    const {data:{subscription}}=sb.auth.onAuthStateChange((event)=>{
       if(event==="PASSWORD_RECOVERY"){
         recoveryDetected=true;
+        if(!active)return;
         setRecovery(true);
         setChecking(false);
         setErr("");
         setNotice("Enlace de recuperación validado. Establece tu nueva contraseña.");
-        return;
-      }
-      if(event==="SIGNED_IN" && !recoveryDetected && session?.user){
-        const {data:profile,error}=await sb.from("profiles").select("role").eq("id",session.user.id).maybeSingle();
-        if(error){setErr("No se pudo verificar el perfil administrativo.");setChecking(false);return}
-        if(profile?.role==="admin") router.replace("/admin");
-        else if(profile?.role==="agent") router.replace("/admin/captura");
-        else {setErr("La sesión actual no tiene permisos de administración.");setChecking(false);}
       }
     });
+
     if(!recoveryDetected){
-      void sb.auth.getSession().then(async ({data:{session}})=>{
-        if(recoveryDetected) return;
-        if(!session?.user){setChecking(false);return;}
+      void (async()=>{
+        const {data:{session},error:sessionError}=await sb.auth.getSession();
+        if(!active||recoveryDetected)return;
+        if(sessionError){
+          setErr("No se pudo verificar la sesión actual.");
+          setChecking(false);
+          return;
+        }
+        if(!session?.user){
+          setChecking(false);
+          return;
+        }
         const {data:profile,error}=await sb.from("profiles").select("role").eq("id",session.user.id).maybeSingle();
-        if(error){setErr("No se pudo verificar el perfil administrativo.");setChecking(false);return;}
+        if(!active||recoveryDetected)return;
+        if(error){
+          setErr("No se pudo verificar el perfil administrativo.");
+          setChecking(false);
+          return;
+        }
         if(profile?.role==="admin") router.replace("/admin");
         else if(profile?.role==="agent") router.replace("/admin/captura");
-        else {setErr("La sesión actual no tiene permisos de administración.");setChecking(false);}
-      });
+        else{
+          setErr("La sesión actual no tiene permisos de administración.");
+          setChecking(false);
+        }
+      })();
     }
-    return ()=>subscription.unsubscribe();
+
+    return ()=>{
+      active=false;
+      subscription.unsubscribe();
+    };
   },[router]);
 
   async function go(e:any){
-    e.preventDefault();setBusy(true);setErr("");setNotice("");
+    e.preventDefault();
+    setBusy(true);setErr("");setNotice("");
     const sb=supabaseBrowser();
     const {data,error}=await sb.auth.signInWithPassword({email:email.trim(),password});
-    if(error){setErr(error.message === "Invalid login credentials" ? "Correo o contraseña incorrectos. Si no recuerdas la contraseña, usa «¿Olvidaste tu contraseña?»." : error.message);setBusy(false);return}
-    if(!data.user){setErr("No se pudo identificar la sesión.");setBusy(false);return}
+    if(error){
+      setErr(error.message === "Invalid login credentials" ? "Correo o contraseña incorrectos. Si no recuerdas la contraseña, usa «¿Olvidaste tu contraseña?»." : error.message);
+      setBusy(false);
+      return;
+    }
+    if(!data.user){
+      setErr("No se pudo identificar la sesión.");
+      setBusy(false);
+      return;
+    }
+    // La consulta de rol se hace aquí una sola vez. El listener de Auth
+    // ya no repite la misma consulta al recibir SIGNED_IN.
     const {data:profile,error:profileError}=await sb.from("profiles").select("role").eq("id",data.user.id).maybeSingle();
-    if(profileError){setErr("No se pudo verificar el perfil administrativo.");setBusy(false);return}
-    if(!["admin","agent"].includes(profile?.role||"")){setErr("Esta cuenta no tiene permisos de administración.");setBusy(false);return}
+    if(profileError){
+      setErr("No se pudo verificar el perfil administrativo.");
+      setBusy(false);
+      return;
+    }
+    if(!["admin","agent"].includes(profile?.role||"")){
+      setErr("Esta cuenta no tiene permisos de administración.");
+      setBusy(false);
+      return;
+    }
     router.replace(profile?.role==="agent"?"/admin/captura":"/admin");
   }
 
