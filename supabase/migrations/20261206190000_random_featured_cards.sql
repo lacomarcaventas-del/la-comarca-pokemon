@@ -42,3 +42,6 @@ grant execute on function public.get_random_featured_cards(uuid, integer)
 
 comment on function public.get_random_featured_cards(uuid, integer) is
   'Returns a random sample of published, in-stock cards while respecting cards RLS.';
+
+-- Make the new RPC visible to PostgREST without waiting for its schema cache refresh.
+notify pgrst, 'reload schema';
