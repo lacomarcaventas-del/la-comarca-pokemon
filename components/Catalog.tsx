@@ -8,7 +8,7 @@ type CartItem={card:Card,qty:number}; type Category={id:string,name:string}; typ
 const normalize=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
 const HIDDEN_RANDOM_PRODUCTS=new Set(["producto al azar","producto al azar 1","producto al azar 2"]);
 // Quote PostgREST filter literals and escape LIKE metacharacters supplied by visitors.
-function escapeSearchTerm(value:string){return value.replace(/[\\%_]/g,"\\const HIDDEN_RANDOM_PRODUCTS=new Set(["producto al azar","producto al azar 1","producto al azar 2"]);").replace(/\\/g,"\\\\").replace(/"/g,'\\"');}
+function escapeSearchTerm(value:string){return value.replace(/\\/g,"\\\\").replace(/[%_]/g,"\\$&");}
 function filterLiteral(value:string){return `"${value.replace(/\\/g,"\\\\").replace(/"/g,'\\"')}"`;}
 
 function modelismoFallback(src:string,alt:string){
