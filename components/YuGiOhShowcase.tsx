@@ -13,7 +13,7 @@ const USE_STORAGE_TRANSFORMS = process.env.NEXT_PUBLIC_SUPABASE_IMAGE_TRANSFORMA
 const showcaseImageUrl = (url: string) => {
   if (!USE_STORAGE_TRANSFORMS || !url.includes("/storage/v1/object/public/")) return url;
   const transformed = url.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/");
-  return `${transformed}${transformed.includes("?") ? "&" : "?"}width=240&height=336&resize=contain&quality=75`;
+  return `${transformed}${transformed.includes("?") ? "&" : "?"}width=220&height=308&resize=contain&quality=65`;
 };
 const HIDDEN_PRODUCTS = new Set(["producto al azar", "producto al azar 1", "producto al azar 2"]);
 
@@ -21,6 +21,15 @@ export default function YuGiOhShowcase() {
   const [cards, setCards] = useState<YuGiOhCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 700px)");
+    const update = () => setIsMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -36,7 +45,7 @@ export default function YuGiOhShowcase() {
           .gt("stock", 0)
           .eq("category_id", yuGiOhCategoryId)
           .not("image_url", "is", null)
-          .limit(100);
+          .limit(30);
         if (cardsError) throw cardsError;
         const available = (data || []) as YuGiOhCard[];
         // Mezcla una muestra amplia para evitar que siempre aparezcan las primeras cartas alfabéticas.
@@ -44,7 +53,7 @@ export default function YuGiOhShowcase() {
           const j = Math.floor(Math.random() * (i + 1));
           [available[i], available[j]] = [available[j], available[i]];
         }
-        if (active) setCards(available.filter(c => !HIDDEN_PRODUCTS.has(normalize(c.name || "")) && !!c.image_url).slice(0, 50));
+        if (active) setCards(available.filter(c => !HIDDEN_PRODUCTS.has(normalize(c.name || "")) && !!c.image_url).slice(0, 30));
       } catch (cause) {
         console.error("No fue posible cargar la exhibición Yu-Gi-Oh!", cause);
         if (active) setError("No pudimos cargar las cartas. Intenta nuevamente.");
@@ -57,8 +66,8 @@ export default function YuGiOhShowcase() {
   }, []);
 
   const strips = useMemo(() => {
-    if (!cards.length) return { desktop: [] as YuGiOhCard[][], mobile: [] as YuGiOhCard[][] };
-    // Una sola mezcla se distribuye en dos composiciones: 10 columnas en escritorio y 4 en móvil.
+    if (!cards.length) return [] as YuGiOhCard[][];
+    // Una sola composición activa: 10 columnas en escritorio o 4 en móvil.
     const shuffled = [...cards];
     for (let i = shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -72,8 +81,8 @@ export default function YuGiOhShowcase() {
         return [...column.slice(offset), ...column.slice(0, offset)];
       });
     };
-    return { desktop: distribute(10), mobile: distribute(4) };
-  }, [cards]);
+    return distribute(isMobile ? 4 : 10);
+  }, [cards, isMobile]);
 
 
   const renderColumn = (items: YuGiOhCard[], column: number) => (
@@ -91,13 +100,9 @@ export default function YuGiOhShowcase() {
   return (
     <main className="yugiohShowcase">
       <section className="columnsStage" aria-label="Cartas Yu-Gi-Oh! en columnas verticales">
-        <div className="columnsGrid desktopColumns">
-          {strips.desktop.length ? strips.desktop.map((items, index) => renderColumn(items, index)) :
-            Array.from({ length: 10 }, (_, column) => <div className={`verticalViewport ${column % 2 ? "down" : "up"}`} key={column}><div className="verticalTrack"><div className="verticalSet">{Array.from({ length: 7 }, (_, i) => <div className="cardSkeleton" key={i}/>)}</div></div></div>)}
-        </div>
-        <div className="columnsGrid mobileColumns">
-          {strips.mobile.length ? strips.mobile.map((items, index) => renderColumn(items, index)) :
-            Array.from({ length: 4 }, (_, column) => <div className={`verticalViewport ${column % 2 ? "down" : "up"}`} key={column}><div className="verticalTrack"><div className="verticalSet">{Array.from({ length: 7 }, (_, i) => <div className="cardSkeleton" key={i}/>)}</div></div></div>)}
+        <div className={`columnsGrid ${isMobile ? "mobileLayout" : "desktopLayout"}`}>
+          {strips.length ? strips.map((items, index) => renderColumn(items, index)) :
+            Array.from({ length: isMobile ? 4 : 10 }, (_, column) => <div className={`verticalViewport ${column % 2 ? "down" : "up"}`} key={column}><div className="verticalTrack"><div className="verticalSet">{Array.from({ length: 4 }, (_, i) => <div className="cardSkeleton" key={i}/>)}</div></div></div>)}
         </div>
         
         {error && <div className="loadNotice">{error}</div>}
@@ -158,7 +163,7 @@ export default function YuGiOhShowcase() {
           radial-gradient(ellipse at center,transparent 48%,rgba(0,0,0,.22) 100%)}
 
         .columnsGrid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(5px,.7vw,12px);padding:14px clamp(5px,1vw,16px);overflow:hidden;z-index:1}
-        .mobileColumns{display:none}
+        .mobileLayout{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:8px 4px}
         .verticalViewport{background:linear-gradient(180deg,rgba(18,43,65,.28),rgba(7,15,27,.08) 45%,rgba(18,43,65,.24));border-left:1px solid rgba(114,174,211,.10);border-right:1px solid rgba(114,174,211,.10);border-radius:12px;box-shadow:inset 0 0 24px rgba(34,91,133,.07)}
         .verticalViewport:nth-child(odd){background:linear-gradient(180deg,rgba(31,56,77,.23),rgba(7,15,27,.04) 45%,rgba(31,56,77,.2))}
 
@@ -198,7 +203,7 @@ export default function YuGiOhShowcase() {
         @keyframes scrollDown{from{transform:translate3d(0,-50%,0)}to{transform:translate3d(0,0,0)}}
         @keyframes orbFloat{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-9px) rotate(5deg)}}
         @keyframes spin{to{transform:rotate(360deg)}}
-        @media(max-width:700px){.columnsStage{min-height:100svh}.desktopColumns{display:none!important}.mobileColumns{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:8px 4px}.verticalViewport{border-radius:8px}.verticalSet{gap:9px;padding:7px 0}.verticalCard{width:60px;height:84px;max-width:60px;max-height:84px;padding:2px}.cardSkeleton{width:60px;height:84px;flex:0 0 84px}.verticalTrack{animation-duration:34s}.verticalViewport.down .verticalTrack{animation-duration:39s}.centerBanner{width:94%;min-height:220px;padding:22px 16px}.bannerCopy{max-width:76%}.bannerCopy h1{font-size:clamp(25px,6vw,32px)}.bannerCopy p{font-size:10px;line-height:1.5}.bannerCopy>span{font-size:7px}.bannerButton{padding:11px 12px;gap:9px;font-size:8px}.bannerOrb{width:58px;height:58px;box-shadow:0 0 0 7px #e6b45a0b}.orbBall{width:38px;height:38px;border-width:3px}.orbBall i{width:15px;height:15px;border-width:3px}}
+        @media(max-width:700px){.columnsStage{min-height:100svh}.columnsGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:8px 4px}.verticalViewport{border-radius:8px}.verticalSet{gap:9px;padding:7px 0}.verticalCard{width:60px;height:84px;max-width:60px;max-height:84px;padding:2px}.cardSkeleton{width:60px;height:84px;flex:0 0 84px}.verticalTrack{animation-duration:34s}.verticalViewport.down .verticalTrack{animation-duration:39s}.centerBanner{width:94%;min-height:220px;padding:22px 16px}.bannerCopy{max-width:76%}.bannerCopy h1{font-size:clamp(25px,6vw,32px)}.bannerCopy p{font-size:10px;line-height:1.5}.bannerCopy>span{font-size:7px}.bannerButton{padding:11px 12px;gap:9px;font-size:8px}.bannerOrb{width:58px;height:58px;box-shadow:0 0 0 7px #e6b45a0b}.orbBall{width:38px;height:38px;border-width:3px}.orbBall i{width:15px;height:15px;border-width:3px}}
         @media(prefers-reduced-motion:reduce){.verticalTrack,.bannerOrb,.showcaseLoading span,.cardSkeleton{animation:none!important}.verticalTrack{transform:translate3d(0,0,0)}}
       `}</style>
     </main>
