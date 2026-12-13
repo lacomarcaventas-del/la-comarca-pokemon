@@ -37,6 +37,11 @@ as $function$
   limit least(greatest(coalesce(p_limit, 24), 1), 48);
 $function$;
 
+-- Grant anon only the columns needed by this public catalog RPC.
+-- RLS still limits visible rows to published cards.
+grant select (id, name, image_url, price, stock, card_number, category_id, published)
+  on table public.cards to anon;
+
 grant execute on function public.get_random_featured_cards(uuid, integer)
   to anon, authenticated;
 
