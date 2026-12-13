@@ -42,6 +42,9 @@ $function$;
 grant select (id, name, image_url, price, stock, card_number, category_id, published)
   on table public.cards to anon;
 
+revoke all on function public.get_random_featured_cards(uuid, integer) from public;
+revoke all on function public.get_random_featured_cards(uuid, integer) from anon;
+revoke all on function public.get_random_featured_cards(uuid, integer) from authenticated;
 grant execute on function public.get_random_featured_cards(uuid, integer)
   to anon, authenticated;
 
