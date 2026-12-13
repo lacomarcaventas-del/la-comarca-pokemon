@@ -32,34 +32,14 @@ export default function ProductCarousel({ title, categoryId }: ProductCarouselPr
     async function loadProducts() {
       try {
         const sb = supabaseBrowser();
-        const pageSize = 1000;
-        let from = 0;
-        let available: FeaturedProduct[] = [];
-        while (true) {
-          let query = sb
-            .from("cards")
-            .select("id,name,image_url,price,stock,card_number")
-            .eq("published", true)
-            .gt("stock", 0);
-          // El carrusel de Yu-Gi-Oh! consulta exclusivamente su categoría; el primero conserva su selección actual.
-          if (categoryId) query = query.eq("category_id", categoryId);
-          const { data, error } = await query.range(from, from + pageSize - 1);
-          if (error) throw error;
-          const page = (data || []) as FeaturedProduct[];
-          available = available.concat(page);
-          if (page.length < pageSize) break;
-          from += pageSize;
-        }
-        const hidden = new Set(["producto al azar", "producto al azar 1", "producto al azar 2"]);
-        const eligible = available.filter((p) =>
-          !hidden.has(String(p.name || "").trim().toLowerCase())
-        );
-        // Fisher-Yates: select a fresh random sample on each page load.
-        for (let i = eligible.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [eligible[i], eligible[j]] = [eligible[j], eligible[i]];
-        }
-        if (active) setProducts(eligible.slice(0, 24));
+        // La base de datos devuelve una muestra aleatoria del inventario completo elegible.
+        // La función es SECURITY INVOKER: conserva las políticas RLS de cards.
+        const { data, error } = await sb.rpc("get_random_featured_cards", {
+          p_category_id: categoryId ?? null,
+          p_limit: 24,
+        });
+        if (error) throw error;
+        if (active) setProducts((data || []) as FeaturedProduct[]);
       } catch (error) {
         console.error("No fue posible cargar los productos destacados", error);
         if (active) setProducts([]);
