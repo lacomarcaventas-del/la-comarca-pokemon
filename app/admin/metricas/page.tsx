@@ -49,6 +49,7 @@ export default function Metrics() {
   const [days, setDays] = useState(30);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [productSearch, setProductSearch] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -208,6 +209,39 @@ export default function Metrics() {
     }),
     { products: 0, stock: 0, inventory: 0, units: 0, sales: 0 }
   );
+  const productRows = useMemo(() => {
+    const categoryNames = Object.fromEntries(cats.map((cat) => [cat.id, cat.name]));
+    const salesByCard = new Map<string, { units: number; sales: number }>();
+
+    for (const item of items) {
+      if (!validOrders.has(item.order_id)) continue;
+      const current = salesByCard.get(item.card_id) || { units: 0, sales: 0 };
+      const quantity = Number(item.quantity || 0);
+      current.units += quantity;
+      current.sales += Number(item.unit_price || 0) * quantity;
+      salesByCard.set(item.card_id, current);
+    }
+
+    return cards
+      .filter((card) => !isPlaceholderProduct(card.name) && !isLeagueTicket(card.name))
+      .map((card) => {
+        const sold = salesByCard.get(card.id) || { units: 0, sales: 0 };
+        const active = card.published;
+        return {
+          id: card.id,
+          name: card.name,
+          category: card.category_id ? categoryNames[card.category_id] || "Sin categoría" : "Sin categoría",
+          published: active,
+          stock: active ? Number(card.stock || 0) : 0,
+          inventory: active ? Number(card.price || 0) * Number(card.stock || 0) : 0,
+          units: sold.units,
+          sales: sold.sales,
+          average: sold.units ? sold.sales / sold.units : 0,
+        };
+      })
+      .sort((a, b) => b.sales - a.sales || b.units - a.units || a.name.localeCompare(b.name, "es"));
+  }, [cards, cats, items, validOrders]);
+
   const cardNames = Object.fromEntries(cards.map((card) => [card.id, card.name]));
 
   return (
@@ -284,6 +318,32 @@ export default function Metrics() {
               </table>
             </div>
           )}
+        </div>
+
+        <div className="panel">
+          <h2>Desempeño por producto</h2>
+          <p className="muted">Comparación individual de inventario y ventas confirmadas en el periodo seleccionado. Los productos de demostración y las entradas a ligas no se incluyen.</p>
+          <div style={{ marginBottom: 14 }}>
+            <input type="search" placeholder="Buscar producto o categoría..." value={productSearch} onChange={(e) => setProductSearch(e.target.value)} aria-label="Buscar producto o categoría" />
+          </div>
+          <div style={{ overflow: "auto" }}>
+            <table className="table">
+              <thead><tr><th>Producto</th><th>Categoría</th><th>Estado</th><th>Stock</th><th>Inventario</th><th>Unidades vendidas</th><th>Ventas</th><th>Precio medio</th></tr></thead>
+              <tbody>
+                {productRows.filter((row) => `${row.name} ${row.category}`.toLocaleLowerCase("es").includes(productSearch.trim().toLocaleLowerCase("es"))).map((row) => (
+                  <tr key={row.id}>
+                    <td><b>{row.name}</b></td><td>{row.category}</td><td>{row.published ? "Publicado" : "Oculto"}</td>
+                    <td>{row.stock}</td><td>${row.inventory.toLocaleString("es-MX", { maximumFractionDigits: 0 })}</td>
+                    <td>{row.units}</td><td>${row.sales.toLocaleString("es-MX", { maximumFractionDigits: 0 })}</td>
+                    <td>${row.average.toLocaleString("es-MX", { maximumFractionDigits: 0 })}</td>
+                  </tr>
+                ))}
+                {productRows.filter((row) => `${row.name} ${row.category}`.toLocaleLowerCase("es").includes(productSearch.trim().toLocaleLowerCase("es"))).length === 0 && (
+                  <tr><td colSpan={8}>No se encontraron productos.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
 
         <div className="panel">
