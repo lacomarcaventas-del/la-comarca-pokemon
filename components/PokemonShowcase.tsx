@@ -7,11 +7,13 @@ import { supabaseBrowser } from "../lib/supabase";
 type PokemonCard = { id: string; name: string; card_number: string | null; image_url: string | null; category_id: string | null };
 const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
 
+const USE_STORAGE_TRANSFORMS = process.env.NEXT_PUBLIC_SUPABASE_IMAGE_TRANSFORMATIONS === "true";
+
 
 // Supabase Storage transforma en servidor y entrega WebP reducido; las imágenes
 // externas/placeholders conservan su URL original. No se modifica el archivo fuente.
 const showcaseImageUrl = (url: string) => {
-  if (!url.includes("/storage/v1/object/public/")) return url;
+  if (!USE_STORAGE_TRANSFORMS || !url.includes("/storage/v1/object/public/")) return url;
   const transformed = url.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/");
   return `${transformed}${transformed.includes("?") ? "&" : "?"}width=220&height=308&resize=contain&quality=65`;
 };
