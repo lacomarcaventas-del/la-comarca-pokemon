@@ -57,9 +57,43 @@ export default function TrafficAnalyticsPage() {
       const { data, error: queryError } = await sb.from("analytics_events").select("id,event,session_id,occurred_at,payload").gte("occurred_at", since).order("occurred_at", { ascending: false }).limit(5000);
       if (queryError) throw queryError;
       setEvents((data || []) as EventRow[]); setTruncated((data || []).length === 5000);
-      const { data: products, error: productsError } = await sb.from("cards").select("id,name").limit(2000);
-      if (productsError) throw productsError;
-      const names: Record<string, string> = {}; (products || []).forEach((p: { id: string; name: string }) => { names[p.id] = p.name; }); setProductNames(names);
+      // Resolve only products actually present in the current analytics window.
+      // This avoids the old 2,000-row cap hiding products outside the first page.
+      const productIds = [...new Set((data || [])
+        .filter((event: EventRow) => event.event === "product_view" || event.event === "add_to_cart")
+        .map((event: EventRow) => String(event.payload.product_id || ""))
+        .filter(Boolean))];
+      const names: Record<string, string> = {};
+      if (productIds.length) {
+        const { data: products, error: productsError } = await sb
+          .from("cards").select("id,name").in("id", productIds);
+        if (productsError) throw productsError;
+        (products || []).forEach((p: { id: string; name: string }) => { names[p.id] = p.name; });
+
+        // Deleted cards are absent from cards; their last known name remains in the audit JSON.
+        const auditFilters = productIds
+          .map((id) => `old_value->>id.eq.${id},new_value->>id.eq.${id}`)
+          .join(",");
+        const { data: history, error: historyError } = await sb
+          .from("inventory_audit_log")
+          .select("action,old_value,new_value,created_at")
+          .or(auditFilters)
+          .order("created_at", { ascending: false })
+          .limit(1000);
+        if (historyError) {
+          // Keep the traffic dashboard usable even if audit-log read access is unavailable.
+          console.warn("No fue posible resolver nombres desde el historial de inventario:", historyError.message);
+        } else {
+          (history || []).forEach((row: { old_value: Record<string, unknown> | null; new_value: Record<string, unknown> | null }) => {
+            for (const value of [row.new_value, row.old_value]) {
+              const id = String(value?.id || "");
+              const name = String(value?.name || "").trim();
+              if (id && name && !names[id]) names[id] = name;
+            }
+          });
+        }
+      }
+      setProductNames(names);
     } catch (e: unknown) { setError(e instanceof Error ? e.message : "No fue posible cargar la analítica web."); }
     finally { setLoading(false); }
   }, [sb, router, days]);
