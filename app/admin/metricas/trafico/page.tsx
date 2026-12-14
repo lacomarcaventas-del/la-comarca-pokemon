@@ -6,6 +6,7 @@ import { supabaseBrowser } from "../../../../lib/supabase";
 import InternalTrafficEnrollment from "../../../../components/InternalTrafficEnrollment";
 
 type EventRow = { id: string; event: string; session_id: string; occurred_at: string; payload: Record<string, string | number> };
+type ProductInfo = { id: string; name: string; image_url?: string; price?: number | string; stock?: number | string; language?: string; condition?: string; published?: boolean; created_at?: string; updated_at?: string; registered_at?: string; audit_action?: string };
 type Tab = "resumen" | "audiencia" | "comportamiento" | "conversion" | "busquedas";
 const TIME_ZONE = "America/Merida";
 const zonedDateKey = (value: string | Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(value));
@@ -40,6 +41,8 @@ export default function TrafficAnalyticsPage() {
   const [tab, setTab] = useState<Tab>("resumen");
   const [events, setEvents] = useState<EventRow[]>([]);
   const [productNames, setProductNames] = useState<Record<string, string>>({});
+  const [productDetails, setProductDetails] = useState<Record<string, ProductInfo>>({});
+  const [expandedProductId, setExpandedProductId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [truncated, setTruncated] = useState(false);
@@ -64,11 +67,18 @@ export default function TrafficAnalyticsPage() {
         .map((event: EventRow) => String(event.payload.product_id || ""))
         .filter(Boolean))];
       const names: Record<string, string> = {};
+      const details: Record<string, ProductInfo> = {};
       if (productIds.length) {
         const { data: products, error: productsError } = await sb
-          .from("cards").select("id,name").in("id", productIds);
+          .from("cards").select("*").in("id", productIds);
         if (productsError) throw productsError;
-        (products || []).forEach((p: { id: string; name: string }) => { names[p.id] = p.name; });
+        (products || []).forEach((p: Record<string, unknown>) => {
+          const id = String(p.id || "");
+          const name = String(p.name || "").trim();
+          if (!id || !name) return;
+          names[id] = name;
+          details[id] = { id, name, image_url: String(p.image_url || p.image || "") || undefined, price: p.price as number | string | undefined, stock: p.stock as number | string | undefined, language: String(p.language || "") || undefined, condition: String(p.condition || "") || undefined, published: typeof p.published === "boolean" ? p.published : undefined, created_at: String(p.created_at || "") || undefined, updated_at: String(p.updated_at || "") || undefined };
+        });
 
         // Deleted cards are absent from cards; their last known name remains in the audit JSON.
         const auditFilters = productIds
@@ -84,16 +94,20 @@ export default function TrafficAnalyticsPage() {
           // Keep the traffic dashboard usable even if audit-log read access is unavailable.
           console.warn("No fue posible resolver nombres desde el historial de inventario:", historyError.message);
         } else {
-          (history || []).forEach((row: { old_value: Record<string, unknown> | null; new_value: Record<string, unknown> | null }) => {
+          (history || []).forEach((row: { action?: string; created_at?: string; old_value: Record<string, unknown> | null; new_value: Record<string, unknown> | null }) => {
             for (const value of [row.new_value, row.old_value]) {
               const id = String(value?.id || "");
               const name = String(value?.name || "").trim();
               if (id && name && !names[id]) names[id] = name;
+              if (id && name && !details[id]) {
+                details[id] = { id, name, image_url: String(value?.image_url || value?.image || "") || undefined, price: value?.price as number | string | undefined, stock: value?.stock as number | string | undefined, language: String(value?.language || "") || undefined, condition: String(value?.condition || "") || undefined, published: typeof value?.published === "boolean" ? value.published : undefined, created_at: String(value?.created_at || "") || undefined, updated_at: String(value?.updated_at || "") || undefined, registered_at: row.created_at, audit_action: row.action };
+              }
             }
           });
         }
       }
       setProductNames(names);
+      setProductDetails(details);
     } catch (e: unknown) { setError(e instanceof Error ? e.message : "No fue posible cargar la analítica web."); }
     finally { setLoading(false); }
   }, [sb, router, days]);
@@ -139,7 +153,7 @@ export default function TrafficAnalyticsPage() {
     return [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   }, [visibleEvents]);
   const topPages = aggregate("page", "—"), topCities = aggregate("city", "No disponible"), topCountries = aggregate("country", "No disponible"), sources = aggregate("source", "direct"), devices = aggregate("device", "No disponible"), campaigns = aggregate("campaign", "Sin campaña"), categories = aggregate("category_name", "Sin categoría", "category_view");
-  const topProducts = useMemo(() => { const map = new Map<string, number>(); for (const e of visibleEvents.filter(x => x.event === "product_view" || x.event === "add_to_cart")) { const id = String(e.payload.product_id || ""); if (id) map.set(id, (map.get(id) || 0) + 1); } return [...map.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([id,n])=>[productNames[id] || id.slice(0,8),n] as [string,number]); }, [visibleEvents, productNames]);
+  const topProducts = useMemo(() => { const map = new Map<string, number>(); for (const e of visibleEvents.filter(x => x.event === "product_view" || x.event === "add_to_cart")) { const id = String(e.payload.product_id || ""); if (id) map.set(id, (map.get(id) || 0) + 1); } return [...map.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([id,n])=>({ id, name: productNames[id] || id.slice(0,8), count: n, info: productDetails[id] })); }, [visibleEvents, productNames, productDetails]);
 
   const daily = useMemo(() => {
     const buckets = Array.from({ length: days }, (_, i) => {
@@ -238,7 +252,7 @@ export default function TrafficAnalyticsPage() {
 
       {tab === "comportamiento" && <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 16 }}>
         <Ranking title="Páginas más consultadas" rows={topPages} empty="Aún no hay datos." />
-        <Ranking title="Productos con interacción" rows={topProducts} empty="Aún no hay interacciones con productos." />
+        <section className="panel" style={{ minWidth: 0 }}><h2>Productos con interacción</h2>{topProducts.length ? <div style={{ display: "grid", gap: 10 }}>{topProducts.map((product) => { const info = product.info; const expanded = expandedProductId === product.id; return <div key={product.id} style={{ border: "1px solid var(--border, #e5e7eb)", borderRadius: 12, overflow: "hidden" }}><button type="button" onClick={() => setExpandedProductId(expanded ? null : product.id)} aria-expanded={expanded} style={{ display: "flex", alignItems: "center", gap: 11, width: "100%", padding: 10, border: 0, background: "transparent", color: "inherit", textAlign: "left", cursor: "pointer" }}><span style={{ width: 48, height: 48, flex: "0 0 48px", borderRadius: 8, overflow: "hidden", background: "var(--muted, #e5e7eb)", display: "grid", placeItems: "center" }}>{info?.image_url ? <img src={info.image_url} alt={product.name} loading="lazy" style={{ width: "100%", height: "100%", objectFit: "contain" }} /> : <span aria-hidden="true">🃏</span>}</span><span style={{ flex: 1, minWidth: 0 }}><b style={{ display: "block", overflowWrap: "anywhere" }}>{product.name}</b><span className="muted" style={{ fontSize: 12 }}>{product.count.toLocaleString("es-MX")} interacciones · {info ? "Ficha disponible" : "Solo registro de actividad"}</span></span><b style={{ fontSize: 18 }}>{expanded ? "−" : "+"}</b></button>{expanded && <div style={{ borderTop: "1px solid var(--border, #e5e7eb)", padding: 12, display: "grid", gap: 9, fontSize: 13 }}><div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 9 }}>{[["ID", info?.id || product.id],["Precio", info?.price != null ? money(Number(info.price)) : "No disponible"],["Existencia", info?.stock != null ? String(info.stock) : "No disponible"],["Idioma", info?.language || "No disponible"],["Condición", info?.condition || "No disponible"],["Publicado", info?.published == null ? "No disponible" : info.published ? "Sí" : "No"]].map(([label, value]) => <div key={label}><span className="muted" style={{ display: "block", fontSize: 11 }}>{label}</span><b style={{ overflowWrap: "anywhere" }}>{value}</b></div>)}</div><div><span className="muted" style={{ display: "block", fontSize: 11 }}>Registro del producto</span><b>{info?.created_at ? new Date(info.created_at).toLocaleString("es-MX", { timeZone: TIME_ZONE }) : "Fecha original no disponible"}</b></div>{info?.registered_at && <div><span className="muted" style={{ display: "block", fontSize: 11 }}>Último registro en historial</span><b>{new Date(info.registered_at).toLocaleString("es-MX", { timeZone: TIME_ZONE })}{info.audit_action ? ` · ${info.audit_action}` : ""}</b></div>}{info?.updated_at && <div><span className="muted" style={{ display: "block", fontSize: 11 }}>Última actualización de ficha</span><b>{new Date(info.updated_at).toLocaleString("es-MX", { timeZone: TIME_ZONE })}</b></div>}</div>}</div>; })}</div> : <p className="muted">Aún no hay interacciones con productos.</p>}</section>
         <Ranking title="Categorías consultadas" rows={categories} empty="Aún no hay interacciones por categoría." />
         <section className="panel"><h2>Acciones en la tienda</h2>{[["Búsquedas", visibleEvents.filter(e=>e.event==="search").length],["Carritos abiertos",summary.cartOpens],["Añadidos al carrito",summary.carts],["Checkouts iniciados",summary.checkouts]].map(([name,n])=><div className="row" key={String(name)}><span>{name}</span><b>{Number(n).toLocaleString("es-MX")}</b></div>)}</section>
       </div>}
