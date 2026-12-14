@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "../../../lib/supabase";
 
 type Category = { id: string; name: string };
-type Card = { id: string; name: string; category_id: string | null; price: number; stock: number; image_url: string | null; card_number: string | null; condition: string; categories?: { name: string } | null };
+type Card = { id: string; name: string; category_id: string | null; price: number; stock: number; image_url: string | null; card_number: string | null; condition: string; categories?: { name: string }[] | null };
 
 const frequencies = ["Diario", "Cada 3 días", "Semanal", "Quincenal", "Mensual"];
 const esc = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] || c));
@@ -54,7 +54,7 @@ export default function ComarcaMailPage() {
   function makeHtml() {
     const categoryName = categories.find(c => c.id === categoryId)?.name || "Todas las categorías";
     const products = selection.map(c => {
-      const url = "https://www.lacomarca.com.mx/catalogo?categoria=" + encodeURIComponent(c.categories?.name || categoryName);
+      const url = "https://www.lacomarca.com.mx/catalogo?categoria=" + encodeURIComponent(c.categories?.[0]?.name || categoryName);
       return `<td width="33%" valign="top" style="padding:8px"><a href="${url}" style="color:#21170f;text-decoration:none"><img src="${esc(c.image_url || "https://www.lacomarca.com.mx/placeholder.svg")}" alt="${esc(c.name)}" width="100%" style="display:block;border-radius:10px;border:1px solid #d8c6a7"><strong style="display:block;padding-top:8px">${esc(c.name)}</strong><span style="color:#875b28">$ ${Number(c.price).toLocaleString("es-MX")} MXN</span></a></td>`;
     }).join("");
     const rows = selection.reduce<string[]>((acc, _, i) => { if (i % 3 === 0) acc.push(""); acc[acc.length - 1] += products.split("</td>")[i] + "</td>"; return acc; }, []);
@@ -85,7 +85,7 @@ export default function ComarcaMailPage() {
       {!selection.length ? <div className="empty" style={{ padding: 42, marginTop: 16 }}>Genera una selección para visualizar las cartas del próximo correo.</div> : <div style={{ background: "#f4e8d0", color: "#25180f", borderRadius: 14, padding: 18, marginTop: 16 }}>
         <div style={{ textAlign: "center", background: "#172334", color: "#f6c778", padding: 22, borderRadius: 10 }}><div style={{ fontFamily: "Cinzel,Georgia,serif", fontSize: 30, fontWeight: 700 }}>LA COMARCA</div><div style={{ color: "#fff", fontSize: 12 }}>TCG · JUEGOS · COLECCIONISMO</div></div>
         <h2 style={{ textAlign: "center", color: "#5a2519" }}>Cartas para descubrir</h2><p style={{ textAlign: "center" }}>Selección de {categories.find(c => c.id === categoryId)?.name || "todas las categorías"}</p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))", gap: 12 }}>{selection.map(card => <a key={card.id} href={`/catalogo?categoria=${encodeURIComponent(card.categories?.name || "")}`} style={{ color: "#25180f", textDecoration: "none", background: "#fffaf0", borderRadius: 10, padding: 10 }}><img src={card.image_url || "/placeholder.svg"} alt={card.name} style={{ width: "100%", aspectRatio: "3/4", objectFit: "contain", background: "#eee5d5", borderRadius: 7 }} /><b style={{ display: "block", marginTop: 8 }}>{card.name}</b><small>{card.card_number || ""} · {card.condition}</small><strong style={{ display: "block", color: "#8c2d1e", marginTop: 5 }}>${Number(card.price).toLocaleString("es-MX")} MXN</strong></a>)}</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))", gap: 12 }}>{selection.map(card => <a key={card.id} href={`/catalogo?categoria=${encodeURIComponent(card.categories?.[0]?.name || "")}`} style={{ color: "#25180f", textDecoration: "none", background: "#fffaf0", borderRadius: 10, padding: 10 }}><img src={card.image_url || "/placeholder.svg"} alt={card.name} style={{ width: "100%", aspectRatio: "3/4", objectFit: "contain", background: "#eee5d5", borderRadius: 7 }} /><b style={{ display: "block", marginTop: 8 }}>{card.name}</b><small>{card.card_number || ""} · {card.condition}</small><strong style={{ display: "block", color: "#8c2d1e", marginTop: 5 }}>${Number(card.price).toLocaleString("es-MX")} MXN</strong></a>)}</div>
         <div style={{ textAlign: "center", padding: 20 }}><span style={{ background: "#7b211d", color: "#fff", padding: "12px 24px", borderRadius: 24, fontWeight: 700 }}>EXPLORAR CATÁLOGO</span></div>
       </div>}
     </section>
