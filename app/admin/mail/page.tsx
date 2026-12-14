@@ -39,7 +39,7 @@ export default function ComarcaMailPage() {
       if (!active) return;
       if (catResult.error || cardResult.error) setMessage(catResult.error?.message || cardResult.error?.message || "No se pudo cargar el catálogo.");
       setCategories((catResult.data || []) as Category[]);
-      setCards((cardResult.data || []) as Card[]);
+      setCards(((cardResult.data || []) as Card[]).filter(c => !c.name.trim().toLowerCase().startsWith("producto al azar")));
       setLoading(false);
     })();
     return () => { active = false; };
@@ -89,11 +89,37 @@ export default function ComarcaMailPage() {
     </section>
     <section className="panel">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}><h2 style={{ margin: 0 }}>Vista previa del boletín</h2><span className="muted">{selection.length} / {quantity} productos</span></div>
-      {!selection.length ? <div className="empty" style={{ padding: 42, marginTop: 16 }}>Genera una selección para visualizar las cartas del próximo correo.</div> : <div style={{ background: "#f4e8d0", color: "#25180f", borderRadius: 14, padding: 18, marginTop: 16 }}>
-        <div style={{ textAlign: "center", background: "#172334", color: "#f6c778", padding: 22, borderRadius: 10 }}><div style={{ fontFamily: "Cinzel,Georgia,serif", fontSize: 30, fontWeight: 700 }}>LA COMARCA</div><div style={{ color: "#fff", fontSize: 12 }}>TCG · JUEGOS · COLECCIONISMO</div></div>
-        <h2 style={{ textAlign: "center", color: "#5a2519" }}>Cartas para descubrir</h2><p style={{ textAlign: "center" }}>Selección de {categories.find(c => c.id === categoryId)?.name || "todas las categorías"}</p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))", gap: 12 }}>{selection.map(card => <a key={card.id} href={`/catalogo?categoria=${encodeURIComponent(card.categories?.[0]?.name || "")}`} style={{ color: "#25180f", textDecoration: "none", background: "#fffaf0", borderRadius: 10, padding: 10 }}><img src={card.image_url || "/placeholder.svg"} alt={card.name} style={{ width: "100%", aspectRatio: "3/4", objectFit: "contain", background: "#eee5d5", borderRadius: 7 }} /><b style={{ display: "block", marginTop: 8 }}>{card.name}</b><small>{card.card_number || ""} · {card.condition}</small><strong style={{ display: "block", color: "#8c2d1e", marginTop: 5 }}>${Number(card.price).toLocaleString("es-MX")} MXN</strong></a>)}</div>
-        <div style={{ textAlign: "center", padding: 20 }}><span style={{ background: "#7b211d", color: "#fff", padding: "12px 24px", borderRadius: 24, fontWeight: 700 }}>EXPLORAR CATÁLOGO</span></div>
+      {!selection.length ? <div className="empty" style={{ padding: 42, marginTop: 16 }}>Genera una selección para visualizar las cartas del próximo correo.</div> : <div style={{ background: "#fbf8f1", color: "#29201b", border: "1px solid #e7ddcf", borderRadius: 18, padding: 18, marginTop: 16, maxWidth: 680, marginInline: "auto" }}>
+        <div style={{ textAlign: "center", background: "linear-gradient(135deg,#281b20,#48232c)", color: "#f6e9d0", padding: "28px 18px", borderRadius: 12 }}>
+          <div style={{ fontSize: 10, letterSpacing: 3, color: "#d8b879" }}>TCG · JUEGOS · COLECCIONISMO</div>
+          <div style={{ fontFamily: "Georgia,serif", fontSize: 32, fontWeight: 700, letterSpacing: 2, marginTop: 10 }}>LA COMARCA</div>
+          <div style={{ width: 54, height: 2, background: "#c9a66b", margin: "15px auto 0" }} />
+          <div style={{ fontFamily: "Georgia,serif", fontStyle: "italic", color: "#e8d5bd", fontSize: 13, marginTop: 12 }}>Un mundo de coleccionismo por descubrir</div>
+        </div>
+        <div style={{ textAlign: "center", padding: "28px 12px 18px" }}>
+          <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 3, color: "#a17a49" }}>SELECCIÓN DE LA TIENDA</div>
+          <h2 style={{ color: "#39252a", fontFamily: "Georgia,serif", margin: "10px 0 8px" }}>Piezas para tu colección</h2>
+          <p style={{ color: "#75695d", margin: 0 }}>Descubre nuestra selección de {categories.find(c => c.id === categoryId)?.name || "todas las categorías"}, disponibles ahora en La Comarca.</p>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 12 }}>
+          {selection.map(card => <a key={card.id} href={`/catalogo?categoria=${encodeURIComponent(card.categories?.[0]?.name || "")}`} style={{ minWidth: 0, color: "#29201b", textDecoration: "none", background: "#fffdf8", border: "1px solid #eadfce", borderRadius: 12, padding: 12 }}>
+            <div style={{ display: "flex", justifyContent: "center", alignItems: "center", background: "#f3eee5", borderRadius: 8, padding: 8, minHeight: 180 }}>
+              <img src={card.image_url || "/placeholder.svg"} alt={card.name} style={{ width: "100%", height: 180, objectFit: "contain" }} />
+            </div>
+            <b style={{ display: "block", marginTop: 10, lineHeight: 1.4 }}>{card.name}</b>
+            <small style={{ display: "block", color: "#897b6c", marginTop: 5 }}>{[card.card_number, card.condition].filter(Boolean).join(" · ")}</small>
+            <strong style={{ display: "block", color: "#8b2635", fontFamily: "Georgia,serif", fontSize: 18, marginTop: 9 }}>${Number(card.price).toLocaleString("es-MX")} MXN</strong>
+            <span style={{ display: "inline-block", background: "#8b2635", color: "#fff", borderRadius: 20, padding: "8px 12px", fontSize: 10, fontWeight: 700, letterSpacing: 1, marginTop: 10 }}>VER PRODUCTO</span>
+          </a>)}
+        </div>
+        <div style={{ textAlign: "center", padding: "26px 12px 12px" }}>
+          <span style={{ display: "inline-block", background: "#8b2635", color: "#fff", padding: "14px 25px", borderRadius: 26, fontWeight: 700, letterSpacing: 1 }}>EXPLORAR EL CATÁLOGO</span>
+        </div>
+        <div style={{ textAlign: "center", background: "#281b20", color: "#e9ddcb", padding: 18, borderRadius: 10, marginTop: 14, fontSize: 12 }}>
+          <b style={{ fontFamily: "Georgia,serif", fontSize: 17, color: "#f4e6cd" }}>LA COMARCA</b>
+          <div style={{ color: "#cdbb9e", marginTop: 7 }}>LaComarca.com.mx · Envíos a todo México por Mexpost y FedEx</div>
+          <div style={{ marginTop: 9, color: "#e2c58e" }}>Facebook · Instagram</div>
+        </div>
       </div>}
     </section>
     <section className="panel"><h2 style={{ marginTop: 0 }}>Estado de la automatización</h2><p className="muted">La selección aleatoria y la plantilla HTML ya pueden probarse en PRE. El envío real y la programación quedan bloqueados hasta configurar un proveedor de correo, verificar el remitente y habilitar una lista de destinatarios con consentimiento. Esta pantalla no envía correos ni guarda campañas todavía.</p><div className="notice">Sin envíos automáticos · Sin cambios en Supabase de producción</div></section>
