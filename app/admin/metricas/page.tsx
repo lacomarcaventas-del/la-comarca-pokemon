@@ -50,6 +50,7 @@ export default function Metrics() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [productSearch, setProductSearch] = useState("");
+  const [productPerformanceOpen, setProductPerformanceOpen] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -321,29 +322,47 @@ export default function Metrics() {
         </div>
 
         <div className="panel">
-          <h2>Desempeño por producto</h2>
-          <p className="muted">Comparación individual de inventario y ventas confirmadas en el periodo seleccionado. Los productos de demostración y las entradas a ligas no se incluyen.</p>
-          <div style={{ marginBottom: 14 }}>
-            <input type="search" placeholder="Buscar producto o categoría..." value={productSearch} onChange={(e) => setProductSearch(e.target.value)} aria-label="Buscar producto o categoría" />
+          <div className="row" style={{ alignItems: "center", gap: 12 }}>
+            <div style={{ minWidth: 0 }}>
+              <h2 style={{ marginBottom: 4 }}>Desempeño por producto</h2>
+              <p className="muted" style={{ margin: 0 }}>Comparación individual de inventario y ventas confirmadas. Se excluyen productos de demostración y entradas a ligas.</p>
+            </div>
+            <button
+              type="button"
+              className="btn2"
+              onClick={() => setProductPerformanceOpen((open) => !open)}
+              aria-expanded={productPerformanceOpen}
+              aria-controls="product-performance-content"
+              style={{ flexShrink: 0, whiteSpace: "nowrap" }}
+            >
+              {productPerformanceOpen ? "− Contraer" : `＋ Expandir · ${productRows.length.toLocaleString("es-MX")} productos`}
+            </button>
           </div>
-          <div style={{ overflow: "auto" }}>
-            <table className="table">
-              <thead><tr><th>Producto</th><th>Categoría</th><th>Estado</th><th>Stock</th><th>Inventario</th><th>Unidades vendidas</th><th>Ventas</th><th>Precio medio</th></tr></thead>
-              <tbody>
-                {productRows.filter((row) => `${row.name} ${row.category}`.toLocaleLowerCase("es").includes(productSearch.trim().toLocaleLowerCase("es"))).map((row) => (
-                  <tr key={row.id}>
-                    <td><b>{row.name}</b></td><td>{row.category}</td><td>{row.published ? "Publicado" : "Oculto"}</td>
-                    <td>{row.stock}</td><td>${row.inventory.toLocaleString("es-MX", { maximumFractionDigits: 0 })}</td>
-                    <td>{row.units}</td><td>${row.sales.toLocaleString("es-MX", { maximumFractionDigits: 0 })}</td>
-                    <td>${row.average.toLocaleString("es-MX", { maximumFractionDigits: 0 })}</td>
-                  </tr>
-                ))}
-                {productRows.filter((row) => `${row.name} ${row.category}`.toLocaleLowerCase("es").includes(productSearch.trim().toLocaleLowerCase("es"))).length === 0 && (
-                  <tr><td colSpan={8}>No se encontraron productos.</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+          {productPerformanceOpen && (
+            <div id="product-performance-content" style={{ marginTop: 16 }}>
+              <div style={{ marginBottom: 14 }}>
+                <input type="search" placeholder="Buscar producto o categoría..." value={productSearch} onChange={(e) => setProductSearch(e.target.value)} aria-label="Buscar producto o categoría" />
+              </div>
+              <div style={{ overflow: "auto" }}>
+                <table className="table">
+                  <thead><tr><th>Producto</th><th>Categoría</th><th>Estado</th><th>Stock</th><th>Inventario</th><th>Unidades vendidas</th><th>Ventas</th><th>Precio medio</th></tr></thead>
+                  <tbody>
+                    {productRows.filter((row) => `${row.name} ${row.category}`.toLocaleLowerCase("es").includes(productSearch.trim().toLocaleLowerCase("es"))).map((row) => (
+                      <tr key={row.id}>
+                        <td><b>{row.name}</b></td><td>{row.category}</td><td>{row.published ? "Publicado" : "Oculto"}</td>
+                        <td>{row.stock}</td><td>${row.inventory.toLocaleString("es-MX", { maximumFractionDigits: 0 })}</td>
+                        <td>{row.units}</td><td>${row.sales.toLocaleString("es-MX", { maximumFractionDigits: 0 })}</td>
+                        <td>${row.average.toLocaleString("es-MX", { maximumFractionDigits: 0 })}</td>
+                      </tr>
+                    ))}
+                    {productRows.filter((row) => `${row.name} ${row.category}`.toLocaleLowerCase("es").includes(productSearch.trim().toLocaleLowerCase("es"))).length === 0 && (
+                      <tr><td colSpan={8}>No se encontraron productos.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="panel">
