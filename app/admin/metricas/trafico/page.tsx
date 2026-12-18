@@ -169,10 +169,24 @@ export default function TrafficAnalyticsPage() {
     return buckets.map(({ date, views, sessions }) => ({ date, views, sessions: sessions.size }));
   }, [visibleEvents, days]);
 
-  const maxDaily = Math.max(1, ...daily.map(x => x.views));
-  const chartPoints = daily.map((d, i) => ({ x: 12 + (i * 296 / Math.max(1, daily.length - 1)), y: 92 - d.views / maxDaily * 76 }));
-  const chartPath = chartPoints.map((p, i) => `${i ? "L" : "M"} ${p.x} ${p.y}`).join(" ");
-  const chartArea = chartPath + (chartPoints.length ? ` L ${chartPoints[chartPoints.length - 1].x} 96 L 12 96 Z` : "");
+  const chartTotal = daily.reduce((sum, item) => sum + item.views, 0);
+  const chartAverage = daily.length ? chartTotal / daily.length : 0;
+  const chartPeak = daily.reduce((best, item) => item.views > best.views ? item : best, { date: daily[0]?.date || new Date(), views: 0, sessions: 0 });
+  const chartYMax = Math.max(4, Math.ceil(Math.max(1, ...daily.map(item => item.views)) / 4) * 4);
+  const chartTickStep = chartYMax / 4;
+  const chartWidth = 760, chartHeight = 310, chartLeft = 58, chartTop = 18, chartBottom = 48, chartRight = 18;
+  const plotWidth = chartWidth - chartLeft - chartRight, plotHeight = chartHeight - chartTop - chartBottom;
+  const chartSlot = plotWidth / Math.max(1, daily.length);
+  const chartBarWidth = Math.max(2, Math.min(24, chartSlot * .68));
+  const chartX = (index: number) => chartLeft + chartSlot * index + chartSlot / 2;
+  const chartY = (value: number) => chartTop + plotHeight - (value / chartYMax) * plotHeight;
+  const trendMeanX = (daily.length - 1) / 2;
+  const trendMeanY = chartAverage;
+  const trendDenominator = daily.reduce((sum, _, index) => sum + (index - trendMeanX) ** 2, 0);
+  const trendSlope = trendDenominator ? daily.reduce((sum, item, index) => sum + (index - trendMeanX) * (item.views - trendMeanY), 0) / trendDenominator : 0;
+  const trendStart = Math.max(0, Math.min(chartYMax, trendMeanY + trendSlope * (0 - trendMeanX)));
+  const trendEnd = Math.max(0, Math.min(chartYMax, trendMeanY + trendSlope * (Math.max(0, daily.length - 1) - trendMeanX)));
+  const trendPath = daily.length > 1 ? `M ${chartX(0)} ${chartY(trendStart)} L ${chartX(daily.length - 1)} ${chartY(trendEnd)}` : "";
   const funnel = [{ label: "Sesiones", value: summary.sessions }, { label: "Vieron producto", value: summary.productSessions }, { label: "Añadieron al carrito", value: summary.cartSessions }, { label: "Iniciaron checkout", value: summary.checkoutSessions }, { label: "Compra atribuida", value: summary.purchaseSessions }];
   const funnelMax = Math.max(1, funnel[0].value);
   const searchEvents = visibleEvents.filter(event => event.event === "search");
@@ -232,7 +246,26 @@ export default function TrafficAnalyticsPage() {
 
       {tab === "resumen" && <>
         <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 16 }}>
-          <section className="panel"><h2>Actividad del sitio</h2><p className="muted">Páginas vistas por día</p>{daily.some(d => d.views > 0) ? <><svg viewBox="0 0 320 112" role="img" aria-label="Gráfica de páginas vistas por día" style={{ width: "100%", height: 180, overflow: "visible" }}><path d={chartArea} fill="#16a34a" opacity=".12"/><path d={chartPath} fill="none" stroke="#16a34a" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/>{chartPoints.filter((_,i)=>i===0 || i===chartPoints.length-1 || i%Math.max(1,Math.floor(days/7))===0).map((p,i)=><circle key={i} cx={p.x} cy={p.y} r="3" fill="#16a34a"/>)}<line x1="8" y1="96" x2="312" y2="96" stroke="currentColor" opacity=".18"/></svg><div className="muted" style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}><span>{localDateLabel(daily[0].date)}</span><span>{localDateLabel(daily[daily.length-1].date)}</span></div></> : <p className="muted">Todavía no hay páginas vistas en este periodo.</p>}</section>
+          <section className="panel" style={{ minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+              <div><h2 style={{ marginBottom: 4 }}>Actividad del sitio</h2><p className="muted" style={{ margin: 0 }}>Visitas por día · tendencia del periodo</p></div>
+              <div role="group" aria-label="Periodo de actividad" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{[7,30,90].map(period => <button key={period} type="button" className="btn2" aria-pressed={days === period} onClick={() => setDays(period)} style={days === period ? { border: "2px solid #16a34a", background: "rgba(22,163,74,.14)", fontWeight: 800 } : { opacity: .75 }}>{period} días</button>)}</div>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(125px,1fr))", gap: 9, marginTop: 16 }}>
+              <div style={{ border: "1px solid var(--border,#e5e7eb)", borderRadius: 10, padding: 11 }}><span className="muted" style={{ display: "block", fontSize: 11 }}>Visitas del periodo</span><b style={{ fontSize: 21 }}>{chartTotal.toLocaleString("es-MX")}</b></div>
+              <div style={{ border: "1px solid var(--border,#e5e7eb)", borderRadius: 10, padding: 11 }}><span className="muted" style={{ display: "block", fontSize: 11 }}>Promedio diario</span><b style={{ fontSize: 21 }}>{chartAverage.toLocaleString("es-MX",{maximumFractionDigits:1})}</b></div>
+              <div style={{ border: "1px solid var(--border,#e5e7eb)", borderRadius: 10, padding: 11 }}><span className="muted" style={{ display: "block", fontSize: 11 }}>Día de mayor actividad</span><b style={{ fontSize: 21 }}>{chartPeak.views.toLocaleString("es-MX")}</b><span className="muted" style={{ display: "block", fontSize: 11 }}>{localDateLabel(chartPeak.date)}</span></div>
+            </div>
+            {daily.some(item => item.views > 0) ? <div style={{ width: "100%", overflowX: "auto", marginTop: 12 }}>
+              <svg viewBox={`0 0 ${chartWidth} ${chartHeight}`} role="img" aria-label={`Visitas por día durante ${days} días, total ${chartTotal.toLocaleString("es-MX")} visitas`} style={{ display: "block", width: "100%", minWidth: days === 90 ? 620 : 0, height: "auto", maxHeight: 340 }}>
+                {Array.from({length:5},(_,i)=>{const value=chartTickStep*i;const y=chartY(value);return <g key={i}><line x1={chartLeft} y1={y} x2={chartWidth-chartRight} y2={y} stroke="currentColor" opacity={i===0?.28:.10} strokeDasharray={i===0?"0":"4 5"}/><text x={chartLeft-10} y={y+4} textAnchor="end" fontSize="12" fill="currentColor" opacity=".75">{Math.round(value).toLocaleString("es-MX")}</text></g>})}
+                {daily.map((item,index)=>{const x=chartX(index)-chartBarWidth/2;const y=chartY(item.views);return <g key={zonedDateKey(item.date)}><title>{localDateLabel(item.date)}: {item.views.toLocaleString("es-MX")} visitas · {item.sessions.toLocaleString("es-MX")} sesiones</title><rect x={x} y={y} width={chartBarWidth} height={Math.max(0,chartTop+plotHeight-y)} rx={Math.min(4,chartBarWidth/3)} fill="#16a34a" opacity=".82"/></g>})}
+                {trendPath && <path d={trendPath} fill="none" stroke="#f59e0b" strokeWidth="3" strokeLinecap="round" strokeDasharray="7 5"/>}
+                {daily.map((item,index)=>{const show=days===7||index===0||index===daily.length-1||index%Math.ceil(days/7)===0;return show?<text key={zonedDateKey(item.date)} x={chartX(index)} y={chartHeight-15} textAnchor="middle" fontSize="11" fill="currentColor" opacity=".75">{new Intl.DateTimeFormat("es-MX",{timeZone:TIME_ZONE,day:"2-digit",month:days===7?"short":undefined}).format(item.date)}</text>:null})}
+              </svg>
+              <div className="muted" style={{ display: "flex", gap: 18, flexWrap: "wrap", alignItems: "center", fontSize: 12, marginTop: 2 }}><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 2, background: "#16a34a" }}/> Visitas diarias</span><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><span style={{ width: 18, borderTop: "3px dashed #f59e0b" }}/> Tendencia lineal</span><span>Eje vertical: cantidad de visitas</span></div>
+            </div> : <p className="muted" style={{ padding: "24px 0" }}>Todavía no hay páginas vistas en este periodo.</p>}
+          </section>
           <Ranking title="Páginas más visitadas" rows={topPages} empty="Aún no hay páginas registradas." />
         </div>
         <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 16, marginTop: 16 }}>
